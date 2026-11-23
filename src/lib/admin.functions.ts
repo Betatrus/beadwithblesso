@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth } from "@/integration-supabase/auth-middleware";
 import { z } from "zod";
 const prices = z.record(z.number().positive().max(1000000000));
 const uuid = z.string().uuid();
@@ -44,7 +44,7 @@ export const saveSettings = createServerFn({ method: "POST" }).middleware([requi
 });
 export const assignStaff = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ user_id: uuid, grant: z.boolean() }).parse(d)).handler(async ({ data, context }) => {
  const { data: allowed } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }); if (!allowed || data.user_id === context.userId) throw new Error("Cannot change your own access");
- const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+ const { supabaseAdmin } = await import("@/integration-supabase/client.server");
  const { error } = data.grant ? await supabaseAdmin.from("user_roles").upsert({ user_id: data.user_id, role: "admin" }, { onConflict: "user_id,role" }) : await supabaseAdmin.from("user_roles").delete().eq("user_id", data.user_id).eq("role", "admin"); if (error) throw new Error("Staff access could not be changed. Use an existing account ID."); return { ok: true };
 });
 export const createInvoice = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ design: z.string().trim().min(1).max(2000), currency: z.enum(["NGN","GHS","KES","ZAR","GBP","EUR","CAD","AUD","NZD","MXN","PHP","USD"]), country: z.string().regex(/^[A-Z]{2}$/), weight_kg: z.number().positive().max(100), price: z.number().positive().max(1000000000), days: z.number().int().min(1).max(30) }).parse(d)).handler(async ({ data, context }) => {

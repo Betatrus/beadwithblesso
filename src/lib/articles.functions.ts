@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database } from "@/integration-supabase/types";
 import { z } from "zod";
 function publicClient() {
  const key = process.env['SUPABASE_PUBLISHABLE_KEY']!;

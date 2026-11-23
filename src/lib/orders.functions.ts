@@ -23,7 +23,7 @@ export const createOrder = createServerFn({ method: "POST" })
 export const getOrder = createServerFn({ method: "GET" })
   .inputValidator((t: string) => z.string().regex(/^[a-f0-9]{20,64}$/).parse(t))
   .handler(async ({ data: token }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { supabaseAdmin } = await import("@/integration-supabase/client.server");
     const { data } = await supabaseAdmin
       .from("orders")
       .select("token, source, status, currency, items, subtotal, shipping, total, carrier, destination_country, weight_kg, customer_name, customer_email, customer_phone, address, notes, attribution, created_at")
@@ -53,7 +53,7 @@ export const submitAttribution = createServerFn({ method: "POST" })
     z.object({ token: z.string().regex(/^[a-f0-9]{20,64}$/), attribution: z.string().trim().min(1).max(200) }).parse(d),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { supabaseAdmin } = await import("@/integration-supabase/client.server");
     const { data: rows, error } = await supabaseAdmin.from("orders").update({ attribution: data.attribution }).eq("token", data.token).is("attribution", null).in("status", ["pending", "processing", "completed"]).select("token");
     if (error || !rows?.length) throw new Error("Your answer could not be saved. Please try again.");
     return { ok: true };

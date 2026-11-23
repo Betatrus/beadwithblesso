@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database } from "@/integration-supabase/types";
 
 export type Variant = Database["public"]["Tables"]["product_variants"]["Row"];
 export type Product = Database["public"]["Tables"]["products"]["Row"] & { variants: Variant[] };

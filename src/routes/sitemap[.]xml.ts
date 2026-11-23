@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { getRouterInstance } from '@tanstack/react-start';
 import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@/integrations/supabase/types';
+import type { Database } from '@/integration-supabase/types';
 import { sitemapStaticPaths, sitemapXML, sitemapPathForLocation, isSitemapRouteIncluded, paginatedRows, type SitemapEntry } from '@/lib/sitemap';
 export const Route = createFileRoute('/sitemap.xml')({ staticData: { sitemap: false }, server: { handlers: { GET: async () => {
  try {

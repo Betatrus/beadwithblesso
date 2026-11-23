@@ -6,7 +6,7 @@ import bridal from "@/assets/bridal.jpg";
 import craft from "@/assets/craft.jpg";
 import { listProducts } from "@/lib/catalog.functions";
 import { ProductCard } from "@/components/site/ProductCard";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integration-supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
