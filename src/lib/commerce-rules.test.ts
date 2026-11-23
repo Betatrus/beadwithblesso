@@ -1,0 +1,9 @@
+import { describe, it, expect } from "vitest";
+import { toKobo, verifiedTransaction, orderAlert, customerKey } from "./commerce-rules";
+describe("atelier payment and management rules", () => {
+  it("converts regional total to integer NGN kobo", () => { expect(toKobo(45, 1800.123)).toBe(8100554); });
+  it("requires successful NGN payment with exact reference and amount", () => { const tx = { status: "success", currency: "NGN", reference: "bwb-1", amount: 50000 }; expect(verifiedTransaction(tx, "bwb-1", 50000)).toBe(true); for (const bad of [{ ...tx, status: "failed" }, { ...tx, currency: "USD" }, { ...tx, reference: "other" }, { ...tx, amount: 49999 }]) expect(verifiedTransaction(bad, "bwb-1", 50000)).toBe(false); });
+  it("flags pending only after 48 hours", () => { const o = { status: "pending", created_at: "2026-11-02T00:00:00Z" }; expect(orderAlert(o, 48, 21, new Date("2026-11-04T00:00:00Z"))).toBe(null); expect(orderAlert(o, 48, 21, new Date("2026-11-04T00:00:01Z"))).toBe("Pending overdue"); });
+  it("processing warning counts working days, not weekends", () => { const o = { status: "processing", created_at: "2026-10-16T00:00:00Z" }; expect(orderAlert(o, 48, 14, new Date("2026-11-05T00:00:00Z"))).toBe(null); expect(orderAlert(o, 48, 14, new Date("2026-11-06T00:00:00Z"))).toBe("Processing overdue"); });
+  it("groups customers by normalized name AND email", () => { expect(customerKey(" Ada  Obi ", "ADA@example.com")).toBe(customerKey("ada obi", "ada@example.com")); expect(customerKey("Ada Obi", "other@example.com")).not.toBe(customerKey("Ada Obi", "ada@example.com")); });
+});
