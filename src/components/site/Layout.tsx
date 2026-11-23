@@ -72,13 +72,7 @@ function Header() {
             <Link to="/" onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 border-b border-primary-foreground/15 px-3 py-4 text-xs uppercase tracking-[0.15em]">Home<ChevronRight className="h-4 w-4 shrink-0" /></Link>
             <div className="border-b border-primary-foreground/15 px-3 py-4">
               <Link to="/shop" onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 text-xs uppercase tracking-[0.15em]">Shop<ChevronRight className="h-4 w-4 shrink-0" /></Link>
-              <div className="ml-2 mt-3 flex flex-col border-l border-gold/40 pl-4">
-                {[
-                  { category: "beaded-accessories", label: "Beaded Accessories" },
-                  { category: "beaded-bags", label: "Beaded Bags" },
-                  { category: "beaded-bralet", label: "Beaded Bralet" },
-                ].map((item) => <Link key={item.category} to="/shop" search={{ category: item.category }} onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 py-3 text-xs uppercase tracking-[0.12em] text-primary-foreground/80 hover:text-gold">{item.label}<ChevronRight className="h-3.5 w-3.5 shrink-0" /></Link>)}
-              </div>
+
             </div>
             {[
               { to: "/bridal", label: "Bridal Bouquets / Bridesmaid", featured: true },

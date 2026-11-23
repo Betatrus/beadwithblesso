@@ -1,54 +1,42 @@
 # BEADWITHBLESSO
 
-## Current release status
-The homepage includes customer reviews and a contact footer; Contact Us and Explore links are white for clear contrast. Public pages include the About page, editorial catalog, Bridal and Bridesmaids Bouquet, custom quote, journal and contact information. Storefront prices are fixed by market; current sample prices require owner approval. Original ornate logo artwork has not been supplied, so the existing wordmark remains. Checkout clearly displays the formatted total and return-to-shopping link; order placement remains disabled until verified payment is configured.
-
-The private atelier now has product and colour editors, fixed price inputs, stock/production controls, order opening/completion, SLA warnings, customer history, reports, Markdown article publishing, shipping settings, staff role assignment and expiring bearer-token quote links. The latter are quote pages, not active payment links. Admin operations require an explicitly provisioned administrator; no auth account currently exists, so authenticated end-to-end verification is outstanding.
-
-Card payments remain disabled until Paystack initialization, benchmark FX, signed webhooks and server-side transaction verification are implemented and tested. Database payment/inventory foundations alone do not constitute an active payment integration.
-
-## Admin provisioning
-There is no public admin signup or automatic first-user elevation. An owner must provision an authentication account and explicitly assign its admin role through Lovable Cloud. Do not grant permissions through user-editable metadata. The management screens are implemented, but signed-in end-to-end verification is pending because no admin account exists.
-
-## Launch prerequisites
-- Official WhatsApp is +234 913 843 0288; email is beadwithblesso@gmail.com. Supply the original logo artwork and Google review URL. Instagram/Facebook links retain the existing assumed handles and need owner confirmation.
-- Enter owner-approved market prices, stock quantities, shipping fees and transit estimates. Newly mapped prices are intentionally not inferred from FX.
-- Paystack connection was declined during this update. No live initialization or webhook implementation is claimed. Connect Paystack through a custom REST connector (https://api.paystack.co, bearer authentication); configure its separate webhook signing secret securely. Implement and validate `/api/public/paystack-webhook` before moving to live. Verify HMAC-SHA512 over the raw request body and independently verify success, reference, exact kobo amount and NGN currency before the service-role-only `finalize_payment` call. Duplicate callbacks must not create a second order or stock deduction.
-- Choose and configure a benchmark FX source; reject unavailable or stale conversions instead of using invented rates.
-- Publish and test the full guest payment journey before accepting customers.
-
-## Hosting and DNS
-The current application uses TanStack Start with a Worker-oriented hosting adapter. Vercel deployment requires a compatible adapter/runtime configuration and is not a drop-in deployment of the current setup. Never put private keys in VITE-prefixed settings.
-
-For a Hostinger-managed domain, connect the domain in Lovable and apply the exact DNS records that connection provides. Do not invent an A record or target.
-
-## Search setup
-A router-derived `/sitemap.xml` includes public pages, active products and published articles via paginated public reads; errors return 503 rather than partial XML. `/llms.txt` and `/llms-full.txt` describe public content only. Admin, cart, checkout and invoices are excluded. Submit https://bead-and-blush-boutique.lovable.app/sitemap.xml in Google Search Console after publishing and verifying the live response. Static entries omit lastmod; article entries use their saved content-update timestamp.
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+A TanStack Start storefront and private atelier dashboard for handmade beaded accessories, bags, bralet and bridal pieces. The three product categories live under Shop. Admin access is private at `/admin`.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Requirements: Node.js and npm.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
 npm run dev
 ```
 
-## Built with
+Copy `.env.example` to a local environment file and configure values from the provider dashboards. Never commit local environment files or credentials. Private values must not use the `VITE_` prefix.
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+## Backend and order flow
+
+Neon is the target for PostgreSQL, authentication, public data access, quote reference storage and the scheduled stock/email worker. `neon/migrations/0001_neon_backend.sql` is the Neon baseline; apply it only to the intended Neon development branch after reviewing it. Historical Drizzle migrations are not a Neon deployment script.
+
+The admin order lifecycle is: payment-verified order received as `pending`; staff accepts it to move it to `processing`; once fulfilled and sent, staff marks it `completed`. The database outbox queues Brevo messages for each transition, and the Neon scheduled function retries delivery. Paystack checkout and its verified webhook are not yet connected, so public checkout remains disabled.
+
+Staff roles are `super_admin`, `support_staff` and `technical_officer`. Support staff can manage operational work and view status reports. Financial summaries and CSV export are restricted server-side to Super Admin and Technical Officer. Super Admin manages staff roles. Bootstrap the first Super Admin directly in the Neon console after creating that staff account:
+
+```sql
+INSERT INTO public.user_roles (user_id, role) VALUES ('<Neon Auth user id>', 'super_admin');
+```
+
+## Environment
+
+- `VITE_NEON_AUTH_URL`, `VITE_NEON_DATA_API_URL`: browser-safe Neon endpoints.
+- `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_DATA_API_URL`: server-side Neon settings.
+- `PAYSTACK_SECRET_KEY`: server-only payment provider credential, required before enabling checkout.
+- `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`: server-only transactional email settings.
+- `PUBLIC_SITE_URL`: canonical public origin for generated sitemap links.
+
+## Deployment
+
+The Vite/Nitro build targets Vercel. Configure the production provider variables in Vercel and deploy only after Neon migrations, Paystack verification/webhook, and transactional emails are configured and reviewed.
+
+## Brand assets
+
+Existing product and editorial imagery is kept in the public assets directory. The final brand logo can be added when supplied.

@@ -1,6 +1,6 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integration-supabase/client";
+import { neon } from "@/integration-neon/client";
 import { whatsappLink } from "@/lib/site";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,9 +24,9 @@ export function QuoteForm({ kind = "quote", productName }: { kind?: "quote" | "b
       const urls: string[] = [];
       for (const file of files.slice(0, 5)) {
         const path = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
-        const { error } = await supabase.storage.from("quote-references").upload(path, file);
+        const { error } = await neon.storage.from("quote-references").upload(path, file);
         if (!error) {
-          const { data } = await supabase.storage.from("quote-references").createSignedUrl(path, 60 * 60 * 24 * 365);
+          const { data } = await neon.storage.from("quote-references").createSignedUrl(path, 60 * 60 * 24 * 365);
           if (data) urls.push(data.signedUrl);
         }
       }
@@ -34,9 +34,9 @@ export function QuoteForm({ kind = "quote", productName }: { kind?: "quote" | "b
         product: productName || null, design: get("design"), color: get("color"), size: get("size"),
         event_date: get("date") || null, party: get("party") || null, references: urls,
       };
-      await supabase.from("leads").insert({ kind, name, email: get("email") || null, phone: get("phone"), message: get("design"), details });
+      await neon.from("leads").insert({ kind, name, email: get("email") || null, phone: get("phone"), message: get("design"), details });
       const lines = [
-        kind === "bridal" ? "Bridal and Bridesmaids Bouquet Inquiry — BEADWITHBLESSO" : "Custom Quote Inquiry — BEADWITHBLESSO",
+        kind === "bridal" ? "Bridal and Bridesmaids Bouquet Inquiry â€” BEADWITHBLESSO" : "Custom Quote Inquiry â€” BEADWITHBLESSO",
         `Name: ${name}`, `Phone: ${get("phone")}`, get("email") && `Email: ${get("email")}`,
         productName && `Inspired by: ${productName}`,
         `Design: ${get("design") || "-"}`, `Colour: ${get("color") || "-"}`, `Size: ${get("size") || "-"}`,
@@ -45,7 +45,7 @@ export function QuoteForm({ kind = "quote", productName }: { kind?: "quote" | "b
       ].filter(Boolean);
       const url = whatsappLink(lines.join("\n"));
       if (win) win.location.href = url; else window.location.href = url;
-      toast.success("Opening WhatsApp with your details…");
+      toast.success("Opening WhatsApp with your detailsâ€¦");
       (e.target as HTMLFormElement).reset();
       setFiles([]);
     } catch {
@@ -62,7 +62,7 @@ export function QuoteForm({ kind = "quote", productName }: { kind?: "quote" | "b
       <div><Label htmlFor="q-phone">WhatsApp number *</Label><Input id="q-phone" name="phone" required maxLength={40} /></div>
       <div className="sm:col-span-2"><Label htmlFor="q-email">Email</Label><Input id="q-email" name="email" type="email" maxLength={255} /></div>
       <div className="sm:col-span-2"><Label htmlFor="q-design">Describe your design</Label>
-        <Textarea id="q-design" name="design" rows={4} maxLength={2000} placeholder="Shape, beading style, occasion, any special touches…" /></div>
+        <Textarea id="q-design" name="design" rows={4} maxLength={2000} placeholder="Shape, beading style, occasion, any special touchesâ€¦" /></div>
       <div><Label htmlFor="q-color">Preferred colours</Label><Input id="q-color" name="color" maxLength={200} /></div>
       <div><Label htmlFor="q-size">Size / dimensions</Label><Input id="q-size" name="size" maxLength={200} /></div>
       {kind === "bridal" && (
@@ -76,8 +76,9 @@ export function QuoteForm({ kind = "quote", productName }: { kind?: "quote" | "b
         <Input id="q-files" type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))} />
       </div>
       <Button type="submit" disabled={busy} className="sm:col-span-2 h-12 uppercase tracking-[0.25em]">
-        {busy ? "Preparing…" : "Send via WhatsApp"}
+        {busy ? "Preparingâ€¦" : "Send via WhatsApp"}
       </Button>
     </form>
   );
 }
+

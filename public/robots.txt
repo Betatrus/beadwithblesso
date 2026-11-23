@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /api/
+Disallow: /cart
 Disallow: /checkout
 Disallow: /invoice
-Sitemap: https://bead-and-blush-boutique.lovable.app/sitemap.xml
