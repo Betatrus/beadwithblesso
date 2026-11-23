@@ -68,18 +68,25 @@ function Header() {
             <Input aria-label="Search Atelier" placeholder="Search Atelier" value={search} onChange={(e) => setSearch(e.target.value)} className="h-12 rounded-full border-primary-foreground/25 bg-transparent pr-12 text-primary-foreground placeholder:text-primary-foreground/70" />
             <Button type="submit" size="icon" variant="ghost" aria-label="Search" className="absolute right-2 top-1.5"><Search /></Button>
           </form>
-          <nav className="my-5 flex flex-col gap-2">
+          <nav className="my-5 flex flex-col gap-1">
+            <Link to="/" onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 border-b border-primary-foreground/15 px-3 py-4 text-xs uppercase tracking-[0.15em]">Home<ChevronRight className="h-4 w-4 shrink-0" /></Link>
+            <div className="border-b border-primary-foreground/15 px-3 py-4">
+              <Link to="/shop" onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 text-xs uppercase tracking-[0.15em]">Shop<ChevronRight className="h-4 w-4 shrink-0" /></Link>
+              <div className="ml-2 mt-3 flex flex-col border-l border-gold/40 pl-4">
+                {[
+                  { category: "beaded-accessories", label: "Beaded Accessories" },
+                  { category: "beaded-bags", label: "Beaded Bags" },
+                  { category: "beaded-bralet", label: "Beaded Bralet" },
+                ].map((item) => <Link key={item.category} to="/shop" search={{ category: item.category }} onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 py-3 text-xs uppercase tracking-[0.12em] text-primary-foreground/80 hover:text-gold">{item.label}<ChevronRight className="h-3.5 w-3.5 shrink-0" /></Link>)}
+              </div>
+            </div>
             {[
-              { to: "/", label: "Home" },
-              { to: "/shop", label: "Shop Beadedbags" },
               { to: "/bridal", label: "Bridal Bouquets / Bridesmaid", featured: true },
-              { to: "/shop", label: "Beaded bralette", search: "Beaded bralette" },
-              { to: "/shop", label: "Beaded accessories", search: "Beaded accessories" },
               { to: "/custom-quote", label: "Request a Custom Quote" },
               { to: "/about", label: "About the Atelier" },
               { to: "/blog", label: "Blog & Case Studies" },
               { to: "/contact", label: "Contact & Support" },
-            ].map((n) => <Link key={n.label} to={n.to} {...(n.search ? { search: { q: n.search } } : {})} onClick={() => setOpen(false)} className={`flex items-center justify-between gap-3 px-3 py-4 text-xs uppercase tracking-[0.15em] ${n.featured ? "rounded-full border border-gold/60" : "border-b border-primary-foreground/15"}`}>{n.label}<ChevronRight className="h-4 w-4 shrink-0" /></Link>)}
+            ].map((item) => <Link key={item.label} to={item.to} onClick={() => setOpen(false)} className={`flex items-center justify-between gap-3 px-3 py-4 text-xs uppercase tracking-[0.15em] ${item.featured ? "my-2 rounded-full border border-gold/60" : "border-b border-primary-foreground/15"}`}>{item.label}<ChevronRight className="h-4 w-4 shrink-0" /></Link>)}
           </nav>
           <div className="mt-auto space-y-3 border-t border-gold/30 pt-5 text-sm">
             <p className="eyebrow">Contact Us</p>

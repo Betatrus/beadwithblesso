@@ -34,7 +34,7 @@ create table public.products (
   slug text not null unique,
   name text not null,
   description text not null default '',
-  category text not null default 'bags',
+  category text not null default 'beaded-bags',
   fulfillment text not null default 'ready',
   production_days_min int not null default 7,
   production_days_max int not null default 15,
@@ -149,10 +149,10 @@ insert into public.shipping_rates (carrier, zone, max_weight_kg, price_ngn, pric
 -- seed products
 with p as (
   insert into public.products (slug,name,description,category,fulfillment,dimensions,weight_kg,price_ngn,price_gbp,price_eur,price_usd,is_best_seller,sort) values
-  ('celestine-pearl-clutch','Celestine Pearl Clutch','A hand-beaded evening clutch woven with freshwater-look pearls and gilded seed beads, finished with a gold clasp.','bags','ready','22cm W x 13cm H x 6cm D',0.6,185000,145,170,185,true,1),
-  ('regina-crystal-minaudiere','Regina Crystal Minaudière','Structured box bag encrusted bead by bead with faceted crystals. A statement for galas and receptions.','bags','made_to_order','18cm W x 11cm H x 5cm D',0.7,240000,190,220,240,true,2),
-  ('alabaster-bridal-pouch','Alabaster Bridal Pouch','An ivory bridal pouch embroidered with pearls and bugle beads, sized for vows, lipstick and keepsakes.','bridal','made_to_order','20cm W x 15cm H',0.4,165000,130,150,165,true,3),
-  ('aurelia-woven-tote','Aurelia Woven Bead Tote','A day-to-evening beaded tote with a soft structure and chain handle.','bags','ready','30cm W x 24cm H x 9cm D',1.1,295000,230,265,290,false,4)
+  ('celestine-pearl-clutch','Celestine Pearl Clutch','A hand-beaded evening clutch woven with freshwater-look pearls and gilded seed beads, finished with a gold clasp.','beaded-bags','ready','22cm W x 13cm H x 6cm D',0.6,185000,145,170,185,true,1),
+  ('regina-crystal-minaudiere','Regina Crystal Minaudière','Structured box bag encrusted bead by bead with faceted crystals. A statement for galas and receptions.','beaded-bags','made_to_order','18cm W x 11cm H x 5cm D',0.7,240000,190,220,240,true,2),
+  ('alabaster-bridal-pouch','Alabaster Bridal Pouch','An ivory bridal pouch embroidered with pearls and bugle beads, sized for vows, lipstick and keepsakes.','beaded-bags','made_to_order','20cm W x 15cm H',0.4,165000,130,150,165,true,3),
+  ('aurelia-woven-tote','Aurelia Woven Bead Tote','A day-to-evening beaded tote with a soft structure and chain handle.','beaded-bags','ready','30cm W x 24cm H x 9cm D',1.1,295000,230,265,290,false,4)
   returning id, slug
 )
 insert into public.product_variants (product_id,color_name,color_hex,images,in_stock,sort)

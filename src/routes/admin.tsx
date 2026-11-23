@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,12 +85,12 @@ function AdminPage() {
   function updateDraft(variantId: string, patch: Partial<VariantDraft>, variant: { fulfillment_model: "inventory" | "production"; stock_quantity: number }) {
     setDrafts((current) => ({
       ...current,
-      [variantId]: { fulfillment_model: variant.fulfillment_model, stock_quantity: variant.stock_quantity, ...current[variantId], ...patch },
+      [variantId]: (() => { const next = { fulfillment_model: variant.stock_quantity <= 0 ? "production" as const : variant.fulfillment_model, stock_quantity: variant.stock_quantity, ...current[variantId], ...patch }; if (next.stock_quantity <= 0 && next.fulfillment_model === "inventory") next.fulfillment_model = "production"; return next; })(),
     }));
   }
 
   async function saveVariant(productId: string, variant: Overview["products"][number]["product_variants"][number]) {
-    const draft = drafts[variant.id] ?? { fulfillment_model: variant.fulfillment_model, stock_quantity: variant.stock_quantity };
+    const draft = drafts[variant.id] ?? { fulfillment_model: variant.stock_quantity <= 0 ? "production" : variant.fulfillment_model, stock_quantity: variant.stock_quantity };
     if (draft.fulfillment_model === "inventory" && draft.stock_quantity < 1) {
       setError("Enter a positive stock quantity before switching a variant to Ready to Ship.");
       return;
@@ -184,9 +184,9 @@ function AdminPage() {
           {overview.products.map((product) => <article key={product.id} className="border border-border p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-3"><h3 className="text-xl font-semibold">{product.name}</h3><span className="text-xs uppercase tracking-wider text-muted-foreground">{product.is_active ? "Active" : "Hidden"}</span></div>
             {product.product_variants.length ? <div className="mt-4 divide-y">{product.product_variants.map((variant) => {
-              const draft = drafts[variant.id] ?? { fulfillment_model: variant.fulfillment_model, stock_quantity: variant.stock_quantity };
+              const draft = drafts[variant.id] ?? { fulfillment_model: variant.stock_quantity <= 0 ? "production" : variant.fulfillment_model, stock_quantity: variant.stock_quantity };
               return <div key={variant.id} className="grid gap-3 py-4 md:grid-cols-[minmax(8rem,1fr)_10rem_9rem_auto] md:items-end">
-                <div><p className="font-medium">{variant.color_name}</p><p className="text-xs text-muted-foreground">{variant.fulfillment_model === "inventory" ? "Ready to Ship" : "Made to Order"}</p></div>
+                <div><p className="font-medium">{variant.color_name}</p><p className="text-xs text-muted-foreground">{variant.stock_quantity > 0 && variant.fulfillment_model === "inventory" ? "Ready to Ship" : "Made to Order"}</p></div>
                 <label className="space-y-1 text-xs text-muted-foreground">Available stock<Input aria-label={`${variant.color_name} stock quantity`} type="number" min="0" value={draft.stock_quantity} onChange={(event) => updateDraft(variant.id, { stock_quantity: Number(event.target.value) }, variant)} /></label>
                 <label className="space-y-1 text-xs text-muted-foreground">Fulfilment<select aria-label={`${variant.color_name} fulfilment mode`} className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" value={draft.fulfillment_model} onChange={(event) => updateDraft(variant.id, { fulfillment_model: event.target.value as VariantDraft["fulfillment_model"] }, variant)}><option value="inventory">Ready to Ship</option><option value="production">Made to Order</option></select></label>
                 <Button type="button" variant="outline" disabled={saving === variant.id} onClick={() => void saveVariant(product.id, variant)}>{saving === variant.id ? "Saving…" : "Save variant"}</Button>
