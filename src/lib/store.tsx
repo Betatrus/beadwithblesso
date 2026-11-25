@@ -16,6 +16,15 @@ type Store = {
 
 const Ctx = createContext<Store | null>(null);
 
+function browserCountryGuess() {
+  for (const locale of navigator.languages.length ? navigator.languages : [navigator.language]) {
+    try { const region = new Intl.Locale(locale).region; if (region && /^[A-Z]{2}$/.test(region)) return region; } catch {}
+  }
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  const timeZoneCountry: Record<string, string> = { "Africa/Lagos": "NG", "Africa/Accra": "GH", "Africa/Nairobi": "KE", "Africa/Johannesburg": "ZA", "Europe/London": "GB", "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US", "America/Toronto": "CA", "Australia/Sydney": "AU", "Pacific/Auckland": "NZ", "Asia/Kolkata": "IN", "Asia/Singapore": "SG", "Asia/Tokyo": "JP" };
+  return timeZoneCountry[zone] || "US";
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrencyState] = useState<Currency>("USD");
   const [country, setCountryState] = useState("US");
@@ -33,15 +42,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!savedCur || !savedCountry) {
         detectCountry()
           .then(({ country: detected }) => {
-            let cc = detected;
-            if (!cc) {
-              const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-              cc = tz === "Africa/Lagos" ? "NG" : tz === "Europe/London" ? "GB" : tz.startsWith("Europe/") ? "FR" : tz.startsWith("Africa/") ? "GH" : "US";
-            }
-            if (!savedCountry) setCountryState(cc);
-            if (!savedCur) setCurrencyState(currencyForCountry(cc));
+            const cc = savedCountry || detected || browserCountryGuess();
+            if (!savedCountry) { setCountryState(cc); localStorage.setItem("bwb_country", cc); }
+            if (!savedCur) { const nextCurrency = currencyForCountry(cc); setCurrencyState(nextCurrency); localStorage.setItem("bwb_currency", nextCurrency); }
           })
-          .catch(() => {});
+          .catch(() => {
+            if (!savedCountry) { const cc=browserCountryGuess(); setCountryState(cc); localStorage.setItem("bwb_country", cc); }
+            if (!savedCur) { const cc=savedCountry||browserCountryGuess(); const nextCurrency=currencyForCountry(cc); setCurrencyState(nextCurrency); localStorage.setItem("bwb_currency", nextCurrency); }
+          });
       }
     } catch {}
     setReady(true);

@@ -18,7 +18,7 @@ describe("fixed market rules", () => {
     expect(madeToOrder({ fulfillment: "ready" }, { fulfillment_model: "inventory", stock_quantity: 1 })).toBe(false);
   });
 });
-const rates = [r("GUO", "nigeria", 1, 5000, 5), r("GUO", "nigeria", 3, 8500, 8), r("DHL", "international", 1, 65000, 45)];
+const rates = [{ ...r("GUO", "nigeria", 1, 5000, 5), destination_country: "NG" }, { ...r("GUO", "nigeria", 3, 8500, 8), destination_country: "NG" }, { ...r("DHL", "international", 1, 65000, 45), destination_country: "US" }];
 
 describe("currency by country", () => {
   it("Nigeria uses naira", () => expect(currencyForCountry("NG")).toBe("NGN"));
@@ -32,13 +32,18 @@ describe("currency by country", () => {
 });
 
 describe("shipping carrier", () => {
-  it("GUO inside Nigeria and Africa", () => {
-    expect(shippingZone("NG").carrier).toBe("GUO");
-    expect(shippingZone("KE")).toEqual({ zone: "africa", carrier: "GUO" });
+  it("classifies destination regions without assuming a shipping partner", () => {
+    expect(shippingZone("NG")).toEqual({ zone: "nigeria" });
+    expect(shippingZone("KE")).toEqual({ zone: "africa" });
+    expect(shippingZone("GB")).toEqual({ zone: "international" });
   });
-  it("DHL outside Africa", () => expect(shippingZone("GB").carrier).toBe("DHL"));
-  it("uses the smallest weight bracket that fits", () => {
+  it("uses the selected partner and smallest matching country weight bracket", () => {
     expect(shippingCost(rates, "NG", 1.5, "NGN")).toEqual({ carrier: "GUO", amount: 8500, transit_days_min: null, transit_days_max: null });
     expect(shippingCost(rates, "US", 0.5, "USD")).toEqual({ carrier: "DHL", amount: 45, transit_days_min: null, transit_days_max: null });
+  });
+  it("honors the configured partner for each country instead of assuming a regional carrier", () => {
+    const ghanaRate = { ...r("DHL", "africa", 2, 0, 0), destination_country: "GH", fixed_prices: { GHS: 1200 } };
+    expect(shippingCost([ghanaRate], "GH", 1, "GHS")).toEqual({ carrier: "DHL", amount: 1200, transit_days_min: null, transit_days_max: null });
+    expect(shippingCost([], "GH", 1, "GHS")).toBeNull();
   });
 });

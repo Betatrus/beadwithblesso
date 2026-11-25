@@ -30,6 +30,7 @@ export const listRates = createServerFn({ method: "GET" }).handler(async (): Pro
 });
 
 export const detectCountry = createServerFn({ method: "GET" }).handler(async () => {
-  const country = getRequestHeader("x-vercel-ip-country") || getRequestHeader("cf-ipcountry") || null;
-  return { country: country && country !== "XX" ? country.toUpperCase() : null };
+  const candidates = [getRequestHeader("x-vercel-ip-country"), getRequestHeader("cf-ipcountry"), getRequestHeader("x-country-code")];
+  const country = candidates.find((value) => value && /^[A-Za-z]{2}$/.test(value) && value.toUpperCase() !== "XX");
+  return { country: country ? country.toUpperCase() : null };
 });

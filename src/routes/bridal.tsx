@@ -8,7 +8,7 @@ const FAQ = [
   { q: "How early should I book my bridal bag?", a: "We recommend reaching out 6–10 weeks before your wedding. Made-to-order pieces take 7–15 working days, plus shipping and time for any adjustments." },
   { q: "Can you match my gown or wedding colours?", a: "Yes. Share photos of your gown, fabric swatches or colour palette and we'll design the beading around them." },
   { q: "Do you make matching bridesmaid bags?", a: "Absolutely — we create coordinated sets for bridesmaids, with optional monograms or individual colour accents." },
-  { q: "Do you ship internationally?", a: "Yes. We ship with GUO within Nigeria and Africa, and DHL worldwide." },
+  { q: "Do you ship internationally?", a: "Yes. GUO and DHL are our delivery partners. Available delivery options and prices appear after you select your destination at checkout." },
 ];
 
 export const Route = createFileRoute("/bridal")({ staticData: { sitemap: true },

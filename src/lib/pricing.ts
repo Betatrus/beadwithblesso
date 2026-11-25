@@ -57,12 +57,12 @@ export function formatMoney(amount: number, currency: Currency): string {
 
 export type Zone = "nigeria" | "africa" | "international";
 
-/** GUO within Nigeria and Africa, DHL everywhere outside Africa */
-export function shippingZone(country: string): { zone: Zone; carrier: "GUO" | "DHL" } {
+/** Classifies a destination region for logistics records; partner is set per country. */
+export function shippingZone(country: string): { zone: Zone } {
   const c = country.toUpperCase();
-  if (c === "NG") return { zone: "nigeria", carrier: "GUO" };
-  if (AFRICAN_COUNTRIES.has(c)) return { zone: "africa", carrier: "GUO" };
-  return { zone: "international", carrier: "DHL" };
+  if (c === "NG") return { zone: "nigeria" };
+  if (AFRICAN_COUNTRIES.has(c)) return { zone: "africa" };
+  return { zone: "international" };
 }
 
 export type ShippingRate = PriceFields & { carrier: string; zone: string; max_weight_kg: number; destination_country?: string | null; transit_days_min?: number | null; transit_days_max?: number | null };
@@ -74,23 +74,15 @@ export function shippingCost(
   weightKg: number,
   currency: Currency,
 ): { carrier: string; amount: number; transit_days_min: number | null; transit_days_max: number | null } | null {
-  const { zone, carrier } = shippingZone(country);
-  const exact = rates.filter((r) => r.destination_country === country.toUpperCase() && r.carrier === carrier);
-  const bracket = (exact.length ? exact : rates.filter((r) => !r.destination_country))
-    .filter((r) => r.zone === zone && r.carrier === carrier)
-    .sort((a, b) => Number(a.max_weight_kg) - Number(b.max_weight_kg));
-  if (!bracket.length) return null;
-  const fit = bracket.find((r) => weightKg <= Number(r.max_weight_kg)) ?? null;
-  if (!fit || fixedPrice(fit, currency, country) === null) return null;
-  return { carrier, amount: priceIn(fit, currency, country), transit_days_min: fit.transit_days_min ?? null, transit_days_max: fit.transit_days_max ?? null };
+  const countryCode = country.toUpperCase();
+  const countryRates = rates.filter((rate) => rate.destination_country?.toUpperCase() === countryCode);
+  const fit = countryRates
+    .filter((rate) => Number(rate.max_weight_kg) >= weightKg && fixedPrice(rate, currency, countryCode) !== null)
+    .sort((a, b) => Number(a.max_weight_kg) - Number(b.max_weight_kg))[0];
+  if (!fit) return null;
+  return { carrier: fit.carrier, amount: priceIn(fit, currency, countryCode), transit_days_min: fit.transit_days_min ?? null, transit_days_max: fit.transit_days_max ?? null };
 }
 
-export const COUNTRIES: [string, string][] = [
-  ["NG", "Nigeria"], ["GH", "Ghana"], ["KE", "Kenya"], ["ZA", "South Africa"], ["CI", "Côte d'Ivoire"],
-  ["SN", "Senegal"], ["EG", "Egypt"], ["MA", "Morocco"], ["RW", "Rwanda"], ["TZ", "Tanzania"],
-  ["GB", "United Kingdom"], ["IE", "Ireland"], ["FR", "France"], ["DE", "Germany"], ["IT", "Italy"],
-  ["ES", "Spain"], ["NL", "Netherlands"], ["BE", "Belgium"], ["PT", "Portugal"], ["CH", "Switzerland"],
-  ["US", "United States"], ["CA", "Canada"], ["BR", "Brazil"], ["AE", "United Arab Emirates"],
-  ["SA", "Saudi Arabia"], ["QA", "Qatar"], ["IN", "India"], ["CN", "China"], ["JP", "Japan"],
-  ["SG", "Singapore"], ["AU", "Australia"], ["NZ", "New Zealand"], ["MX", "Mexico"], ["PH", "Philippines"],
-];
+const COUNTRY_CODES = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+const countryDisplayNames = new Intl.DisplayNames(["en"], { type: "region" });
+export const COUNTRIES: [string, string][] = COUNTRY_CODES.map((code) => [code, countryDisplayNames.of(code) || code]).sort((a, b) => a[1].localeCompare(b[1]));
