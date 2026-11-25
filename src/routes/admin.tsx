@@ -130,7 +130,7 @@ function AdminPage() {
     setNotice("");
     try {
       const result = await manageOrder({ data: { id, action } });
-      const actionMessage = action === "view" ? "Order accepted and moved to processing. A customer email has been queued." : "Order marked complete. A customer email has been queued.";
+      const actionMessage = action === "view" ? "Order accepted and moved to processing. The customer update has been queued." : "Order marked completed. The customer update has been queued.";
       setNotice(actionMessage);
       await loadOverview();
     } catch {
@@ -219,7 +219,7 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
       <ProductEditor products={overview.products} onSaved={loadOverview} />
       <section id="orders" className="mt-12" aria-labelledby="orders-title">
         <h2 id="orders-title" className="text-3xl text-primary">Orders</h2>
-        <div className="mt-5 space-y-3">{overview.orders.slice(0, 20).map((order) => <article key={order.id} className="flex flex-wrap items-center justify-between gap-4 border border-border p-4"><div><p className="font-medium">{order.customer_name || order.customer_email || "Guest order"}</p><p className="text-sm text-muted-foreground">{order.status} Â· {new Date(order.created_at).toLocaleDateString()}</p></div><div className="flex gap-2">{order.status === "pending" && <Button type="button" variant="outline" disabled={saving === order.id} onClick={() => void updateOrder(order.id, "view")}>Open & process</Button>}{order.status === "processing" && <Button type="button" variant="outline" disabled={saving === order.id} onClick={() => void updateOrder(order.id, "complete")}>Mark completed &amp; sent</Button>}</div></article>)}{overview.orders.length === 0 && <p className="border-y py-6 text-sm text-muted-foreground">No orders yet.</p>}</div>
+        <div className="mt-5 space-y-3">{overview.orders.slice(0, 20).map((order) => <article key={order.id} className="flex flex-wrap items-center justify-between gap-4 border border-border p-4"><div><p className="font-medium">{order.customer_name || order.customer_email || "Guest order"}</p><p className="text-sm text-muted-foreground">{order.status} Â· {new Date(order.created_at).toLocaleDateString()}</p></div><div className="flex gap-2">{order.status === "pending" && <Button type="button" variant="outline" disabled={saving === order.id} onClick={() => void updateOrder(order.id, "view")}>Open & process</Button>}{order.status === "processing" && <Button type="button" variant="outline" disabled={saving === order.id} onClick={() => void updateOrder(order.id, "complete")}>Mark completed</Button>}</div></article>)}{overview.orders.length === 0 && <p className="border-y py-6 text-sm text-muted-foreground">No orders yet.</p>}</div>
       </section>
 
       {overview.canManageStaff && <section id="teams" className="mt-12" aria-labelledby="teams-title">

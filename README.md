@@ -17,7 +17,7 @@ Copy `.env.example` to a local environment file and configure values from the pr
 
 Neon is the target for PostgreSQL, authentication, public data access, quote reference storage and the scheduled stock/email worker. `neon/migrations/0001_neon_backend.sql` is the Neon baseline; apply it only to the intended Neon development branch after reviewing it. Historical Drizzle migrations are not a Neon deployment script.
 
-The admin order lifecycle is: payment-verified order received as `pending`; staff accepts it to move it to `processing`; once fulfilled and sent, staff marks it `completed`. The database outbox queues Brevo messages for each transition, and the Neon scheduled function retries delivery. Paystack checkout and its verified webhook are not yet connected, so public checkout remains disabled.
+The admin order lifecycle is: payment-verified order received as `pending`; staff accepts it to move it to `processing`; once the order is ready for dispatch, staff marks it `completed`. Neon PostgreSQL queues a Brevo email only after a verified payment creates a pending order, then queues updates when staff move the order to processing or ready for dispatch. The Neon scheduled function sends and retries those messages. The emails include the customer first name, order number, item variants, quantities, totals, and status-specific next steps. Made-to-order items are described as taking approximately 15 days. Paystack checkout and its verified webhook are not connected yet, so no real payment confirmation emails can be generated until that integration is completed.
 
 Staff roles are `super_admin`, `support_staff` and `technical_officer`. Support staff can manage operational work and view status reports. Financial summaries and CSV export are restricted server-side to Super Admin and Technical Officer. Super Admin manages staff roles. Bootstrap the first Super Admin directly in the Neon console after creating that staff account:
 
@@ -31,6 +31,7 @@ INSERT INTO public.user_roles (user_id, role) VALUES ('<Neon Auth user id>', 'su
 - `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_DATA_API_URL`: server-side Neon settings.
 - `PAYSTACK_SECRET_KEY`: server-only payment provider credential, required before enabling checkout.
 - `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`: server-only transactional email settings.
+- `BREVO_LOGO_URL`: optional HTTPS URL for the brand image in transactional emails. The email shows the BEADWITHBLESSO wordmark when the logo is not supplied.
 - `PUBLIC_SITE_URL`: canonical public origin for generated sitemap links.
 
 ## Deployment
