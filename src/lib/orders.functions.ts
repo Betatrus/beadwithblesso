@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getDatabase } from "@/integration-neon/db.server";
 import { CURRENCIES, type Currency } from "./pricing";
 
-const createSchema = z.object({ currency: z.enum(CURRENCIES as [Currency, ...Currency[]]), country: z.string().length(2), items: z.array(z.object({ variant_id: z.string().uuid(), qty: z.number().int().min(1).max(20) })).min(1).max(30), customer_name: z.string().trim().min(1).max(200), customer_email: z.string().trim().email().max(255), customer_phone: z.string().trim().min(5).max(40), address: z.string().trim().min(5).max(1000), notes: z.string().max(2000).optional() });
+const createSchema = z.object({ currency: z.enum(CURRENCIES as [Currency, ...Currency[]]), country: z.string().length(2), carrier: z.enum(["GUO","DHL"]).optional(), items: z.array(z.object({ variant_id: z.string().uuid(), qty: z.number().int().min(1).max(20) })).min(1).max(30), customer_name: z.string().trim().min(1).max(200), customer_email: z.string().trim().email().max(255), customer_phone: z.string().trim().min(5).max(40), address: z.string().trim().min(5).max(1000), notes: z.string().max(2000).optional() });
 
 // Orders are created only after the payment provider confirms a successful charge.
 export const createOrder = createServerFn({ method: "POST" }).inputValidator((d: unknown) => createSchema.parse(d)).handler(async () => { throw new Error("Secure online payment is not configured yet. Your bag remains saved."); });

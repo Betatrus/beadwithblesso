@@ -1,7 +1,8 @@
-﻿import { createServerFn } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/react-start";
 import { requireNeonAuth } from "@/integration-neon/auth-middleware";
 import { getDatabase } from "@/integration-neon/db.server";
 import { z } from "zod";
+import { randomBytes, randomUUID } from "node:crypto";
 
 const prices = z.record(z.number().positive().max(1_000_000_000));
 const uuid = z.string().uuid();
@@ -93,8 +94,9 @@ function csvCell(value: unknown): string {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-const productSchema = z.object({ id: uuid.optional(), name: text, slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(200), description: z.string().max(10000), category: z.enum(["beaded-accessories", "beaded-bags", "beaded-bralet"]), dimensions: z.string().max(300), weight_kg: z.number().positive().max(100), production_days_min: z.number().int().min(1).max(365), production_days_max: z.number().int().min(1).max(365), fixed_prices: prices, is_active: z.boolean(), is_best_seller: z.boolean() }).refine((product) => product.production_days_max >= product.production_days_min, "Maximum timeline must follow minimum");
-const variantSchema = z.object({ id: uuid.optional(), product_id: uuid, color_name: text, color_hex: z.string().regex(/^#[a-fA-F0-9]{6}$/), images: z.array(imageUrl).max(20), fulfillment_model: z.enum(["inventory", "production"]), stock_quantity: z.number().int().min(0).max(100000) }).refine((variant) => variant.fulfillment_model !== "inventory" || variant.stock_quantity > 0, "Ready-to-ship variants require positive stock");
+const variantInputSchema=z.object({id:uuid.optional(),sku:z.string().max(80).nullable().optional(),color_name:z.string().trim().min(1).max(80),color_hex:z.string().regex(/^#[a-fA-F0-9]{6}$/),images:z.array(imageUrl).max(20),image_public_ids:z.array(z.string().max(300)).max(20),stock_quantity:z.number().int().min(0).max(100000),fulfillment_model:z.enum(["inventory","production"])}).refine(v=>v.images.length>0,"Each color variant needs at least one photo").refine(v=>v.images.length===v.image_public_ids.length,"Product images are missing their Cloudinary IDs").refine(v=>v.fulfillment_model!=="inventory"||v.stock_quantity>0,"Ready-to-ship variants require positive stock");
+const productSchema=z.object({id:uuid.optional(),name:text,slug:z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(200),description:z.string().max(10000),category:z.enum(["beaded-accessories","beaded-bags","beaded-bralet"]),dimensions:z.string().max(300),weight_kg:z.number().positive().max(100),production_days_min:z.number().int().min(1).max(365),production_days_max:z.number().int().min(1).max(365),fixed_prices:prices,price_currency:z.enum(["NGN","GHS","KES","ZAR","GBP","EUR","CAD","AUD","NZD","MXN","PHP","USD"]),discount_type:z.enum(["amount","percent"]).nullable(),discount_value:z.number().positive().max(1_000_000_000).nullable(),has_variants:z.boolean(),is_active:z.boolean(),is_best_seller:z.boolean(),default_images:z.array(imageUrl).max(20),default_image_public_ids:z.array(z.string().max(300)).max(20),variants:z.array(variantInputSchema).max(30)}).refine(p=>p.production_days_max>=p.production_days_min,"Maximum timeline must follow minimum").refine(p=>p.default_images.length===p.default_image_public_ids.length,"Product images are missing their Cloudinary IDs").refine(p=>p.has_variants?p.variants.length>0:p.variants.length===0,"Add at least one color variant or turn variants off").refine(p=>p.discount_type!==null?p.discount_value!==null:p.discount_value===null,"Choose one discount type and enter its value").refine(p=>p.discount_type!=="percent"||p.discount_value===null||p.discount_value<100,"Percentage discount must be below 100%").refine(p=>p.discount_type!=="amount"||p.discount_value===null||p.discount_value<(p.fixed_prices[p.price_currency]||Number.POSITIVE_INFINITY),"Amount discount must be less than the product price");
+const variantSchema=z.object({id:uuid.optional(),product_id:uuid,color_name:text,color_hex:z.string().regex(/^#[a-fA-F0-9]{6}$/),images:z.array(imageUrl).max(20),image_public_ids:z.array(z.string().max(300)).max(20).optional(),sku:z.string().max(80).nullable().optional(),fulfillment_model:z.enum(["inventory","production"]),stock_quantity:z.number().int().min(0).max(100000)}).refine(v=>v.fulfillment_model!=="inventory"||v.stock_quantity>0,"Ready-to-ship variants require positive stock");
 const rateSchema = z.object({ id: uuid.optional(), carrier: z.enum(["GUO", "DHL"]), zone: z.enum(["nigeria", "africa", "international"]), destination_country: z.string().regex(/^[A-Z]{2}$/), max_weight_kg: z.number().positive().max(1000), fixed_prices: prices, transit_days_min: z.number().int().min(1).max(365), transit_days_max: z.number().int().min(1).max(365) }).refine((rate) => rate.transit_days_max >= rate.transit_days_min, "Check destination and transit days");
 const articleSchema = z.object({ id: uuid.optional(), title: text, slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(200), excerpt: z.string().max(1000), body: z.string().max(100000), cover_image: imageUrl.nullable(), meta_title: z.string().max(200), meta_description: z.string().max(300), published: z.boolean() });
 
@@ -102,15 +104,31 @@ async function assertOperator(userId: string) {
   if (!canOperate(await rolesFor(userId))) throw new Error("Forbidden");
 }
 
-export const saveProduct = createServerFn({ method: "POST" }).middleware([requireNeonAuth]).inputValidator((value: unknown) => productSchema.parse(value)).handler(async ({ data, context }) => {
-  await assertOperator(context.userId);
-  const { data: row, error } = await context.neon.from("products").upsert((({ id, ...rest }) => ({ ...rest, fulfillment: "ready", ...(id ? { id } : {}) }))(data)).select("id").single();
-  if (error) throw new Error("Product could not be saved. Check the unique slug.");
-  return row;
+function generatedSku(slug:string,variant?:string){const part=(variant?"-"+variant:"" ).normalize("NFKD").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toUpperCase().slice(0,18);return "BWB-"+slug.replace(/-/g,"").slice(0,8).toUpperCase()+part+"-"+randomBytes(3).toString("hex").toUpperCase();}
+
+export const saveProduct=createServerFn({method:"POST"}).middleware([requireNeonAuth]).inputValidator((value:unknown)=>productSchema.parse(value)).handler(async({data,context})=>{
+ await assertOperator(context.userId);const sql=getDatabase();
+ return await sql.begin(async tx=>{
+  let productId=data.id;let productSku:string;
+  const fixed=JSON.stringify(data.fixed_prices);const discountCurrency=data.discount_type==="amount"?data.price_currency:null;
+  if(productId){const rows=await tx`UPDATE public.products SET name=${data.name},slug=${data.slug},description=${data.description},category=${data.category},dimensions=${data.dimensions||null},weight_kg=${data.weight_kg},fixed_prices=${fixed}::jsonb,has_variants=${data.has_variants},discount_type=${data.discount_type},discount_value=${data.discount_value},discount_currency=${discountCurrency},is_active=${data.is_active},is_best_seller=${data.is_best_seller},production_days_min=${data.production_days_min},production_days_max=${data.production_days_max} WHERE id=${productId} RETURNING sku`;if(!rows.length)throw new Error("Product not found");productSku=rows[0]!["sku"]||generatedSku(data.slug);if(!rows[0]!["sku"])await tx`UPDATE public.products SET sku=${productSku} WHERE id=${productId}`;}
+  else {productSku=generatedSku(data.slug);const rows=await tx`INSERT INTO public.products(name,slug,sku,description,category,fulfillment,production_days_min,production_days_max,dimensions,weight_kg,fixed_prices,has_variants,discount_type,discount_value,discount_currency,is_best_seller,is_active) VALUES(${data.name},${data.slug},${productSku},${data.description},${data.category},'ready',${data.production_days_min},${data.production_days_max},${data.dimensions||null},${data.weight_kg},${fixed}::jsonb,${data.has_variants},${data.discount_type},${data.discount_value},${discountCurrency},${data.is_best_seller},${data.is_active}) RETURNING id`;productId=rows[0]!["id"];}
+const savedProductId=productId;if(!savedProductId)throw new Error("Product could not be saved");
+  let draftVariants:Array<{id?:string|undefined;sku?:string|null|undefined;color_name:string;color_hex:string;images:string[];image_public_ids:string[];stock_quantity:number;fulfillment_model:"inventory"|"production"}>=data.has_variants?data.variants:[{color_name:"Standard",color_hex:"#C29B53",images:data.default_images,image_public_ids:data.default_image_public_ids,stock_quantity:0,fulfillment_model:"production"}];
+  if(!data.has_variants){const standard=await tx`SELECT id,sku FROM public.product_variants WHERE product_id=${savedProductId} AND color_name='Standard' ORDER BY sort LIMIT 1`;if(standard[0])draftVariants=[{...draftVariants[0]!,id:standard[0]["id"],sku:standard[0]["sku"]}];}
+  const returned:{id:string;sku:string|null}[]=[];
+  const existing=await tx`SELECT id FROM public.product_variants WHERE product_id=${savedProductId}`;const keep=new Set(draftVariants.flatMap(v=>v.id?[v.id]:[]));
+  for(const row of existing)if(!keep.has(row["id"]))await tx`DELETE FROM public.product_variants WHERE id=${row["id"]} AND product_id=${savedProductId}`;
+  for(let sort=0;sort<draftVariants.length;sort++){const variant=draftVariants[sort];if(!variant)throw new Error("Variant is missing");const variantId=variant.id||randomUUID();let sku=variant.sku||generatedSku(data.slug,variant.color_name);if(variant.id&&!variant.sku){const saved=await tx`SELECT sku FROM public.product_variants WHERE id=${variantId} AND product_id=${savedProductId}`;if(saved[0]?.["sku"])sku=saved[0]["sku"];}
+   const rows=await tx`INSERT INTO public.product_variants(id,product_id,color_name,sku,color_hex,images,image_public_ids,in_stock,stock_quantity,fulfillment_model,sort) VALUES(${variantId},${savedProductId},${variant.color_name},${sku},${variant.color_hex},${variant.images},${variant.image_public_ids},${variant.stock_quantity>0},${variant.stock_quantity},${variant.fulfillment_model},${sort}) ON CONFLICT(id) DO UPDATE SET color_name=EXCLUDED.color_name,color_hex=EXCLUDED.color_hex,images=EXCLUDED.images,image_public_ids=EXCLUDED.image_public_ids,in_stock=EXCLUDED.in_stock,stock_quantity=EXCLUDED.stock_quantity,fulfillment_model=EXCLUDED.fulfillment_model,sort=EXCLUDED.sort WHERE public.product_variants.product_id=EXCLUDED.product_id RETURNING id,sku`;if(!rows.length)throw new Error("Variant could not be saved under this product");returned.push({id:rows[0]!["id"],sku:rows[0]!["sku"]??sku});
+  }
+  return{id:savedProductId,sku:productSku,variants:returned};
+ });
 });
 export const saveVariant = createServerFn({ method: "POST" }).middleware([requireNeonAuth]).inputValidator((value: unknown) => variantSchema.parse(value)).handler(async ({ data, context }) => {
   await assertOperator(context.userId);
-  const { error } = await context.neon.from("product_variants").upsert((({ id, ...rest }) => ({ ...rest, ...(id ? { id } : {}) }))(data));
+  const { id, image_public_ids, ...rest } = data;
+  const { error } = await context.neon.from("product_variants").upsert({ ...rest, image_public_ids: image_public_ids ?? [], ...(id ? { id } : {}) });
   if (error) throw new Error("Colour could not be saved");
   return { ok: true };
 });

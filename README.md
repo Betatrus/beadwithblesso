@@ -40,3 +40,7 @@ The Vite/Nitro build targets Vercel. Configure the production provider variables
 ## Brand assets
 
 Existing product and editorial imagery is kept in the public assets directory. The final brand logo can be added when supplied.
+
+### Product photos
+
+Product image uploads use Cloudinary signed uploads. Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and the server-only `CLOUDINARY_API_SECRET` in the deployment environment. Never add these values to the browser environment.

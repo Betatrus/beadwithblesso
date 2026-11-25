@@ -1,6 +1,7 @@
-﻿import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { ProductEditor } from "@/components/admin/ProductEditor";
 import { Input } from "@/components/ui/input";
 import { pageHead } from "@/lib/seo";
 import { adminOverview, assignStaff, exportAdminCsv, manageOrder, saveRate, saveVariant as saveVariantAction, setStaffPermission } from "@/lib/admin.functions";
@@ -26,7 +27,9 @@ function AdminPage() {
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [oldPassword,setOldPassword]=useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword,setConfirmPassword]=useState("");
   const [teamUserId, setTeamUserId] = useState("");
   const [teamRole, setTeamRole] = useState<"support_staff" | "technical_officer">("support_staff");
 
@@ -143,10 +146,17 @@ function AdminPage() {
     catch { setError("This file could not be exported. Check your staff access and try again."); } finally { setSaving(null); }
   }
 
-  async function changePassword(event: FormEvent<HTMLFormElement>) {
+async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving("password"); setError(""); setNotice("");
-    const {error:passwordError}=await neon.auth.updateUser({password:newPassword});
-    if(passwordError){setError("Password could not be changed. Use at least 8 characters and try again.");}else{setNewPassword("");setNotice("Your password was updated.");}
+    if (newPassword !== confirmPassword) { setError("There is a mismatch between the new password and the confirmation. Please check both entries."); setSaving(null); return; }
+    const { data: session } = await neon.auth.getSession();
+    const accountEmail = session.session?.user.email;
+    if (!accountEmail) { setError("Your session could not be verified. Sign in again before changing your password."); setSaving(null); return; }
+    const { error: oldError } = await neon.auth.signInWithPassword({ email: accountEmail, password: oldPassword });
+    if (oldError) { setError("The current password is incorrect. Check it and try again."); setSaving(null); return; }
+    const { error: passwordError } = await neon.auth.updateUser({ password: newPassword });
+    if (passwordError) setError("Password could not be changed. Use at least 8 characters and try again.");
+    else { setOldPassword(""); setNewPassword(""); setConfirmPassword(""); setNotice("Your password was updated."); }
     setSaving(null);
   }
   async function changeStaffRole(userId:string,role:"support_staff"|"technical_officer",grant:boolean){
@@ -206,25 +216,7 @@ function AdminPage() {
       </section>
 
       <nav className="mt-7 flex flex-wrap gap-6 border-b pb-4 text-sm" aria-label="Admin sections">{[["orders", "Orders"], ["customers", "Customers"], ["reports", "Reports"], ["marketing", "Marketing"], ["teams", "Teams"], ["settings", "Settings"], ["inventory-title", "Products"]].map(([id,label]) => <a key={id} href={"#"+id} className="hover:underline">{label}</a>)}</nav>
-      <section className="mt-12" aria-labelledby="inventory-title">
-        <h2 id="inventory-title" className="text-3xl text-primary">Products & fulfilment</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Manage stock and switch each colour variant between Ready to Ship and Made to Order.</p>
-        <div className="mt-5 space-y-5">
-          {overview.products.map((product) => <article key={product.id} className="border border-border p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-3"><h3 className="text-xl font-semibold">{product.name}</h3><span className="text-xs uppercase tracking-wider text-muted-foreground">{product.is_active ? "Active" : "Hidden"}</span></div>
-            {product.product_variants.length ? <div className="mt-4 divide-y">{product.product_variants.map((variant) => {
-              const draft = drafts[variant.id] ?? { fulfillment_model: variant.stock_quantity <= 0 ? "production" : variant.fulfillment_model, stock_quantity: variant.stock_quantity };
-              return <div key={variant.id} className="grid gap-3 py-4 md:grid-cols-[minmax(8rem,1fr)_10rem_9rem_auto] md:items-end">
-                <div><p className="font-medium">{variant.color_name}</p><p className="text-xs text-muted-foreground">{variant.stock_quantity > 0 && variant.fulfillment_model === "inventory" ? "Ready to Ship" : "Made to Order"}</p></div>
-                <label className="space-y-1 text-xs text-muted-foreground">Available stock<Input aria-label={`${variant.color_name} stock quantity`} type="number" min="0" value={draft.stock_quantity} onChange={(event) => updateDraft(variant.id, { stock_quantity: Number(event.target.value) }, variant)} /></label>
-                <label className="space-y-1 text-xs text-muted-foreground">Fulfilment<select aria-label={`${variant.color_name} fulfilment mode`} className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" value={draft.fulfillment_model} onChange={(event) => updateDraft(variant.id, { fulfillment_model: event.target.value as VariantDraft["fulfillment_model"] }, variant)}><option value="inventory">Ready to Ship</option><option value="production">Made to Order</option></select></label>
-                <Button type="button" variant="outline" disabled={saving === variant.id} onClick={() => void saveVariant(product.id, variant)}>{saving === variant.id ? "Savingâ€¦" : "Save variant"}</Button>
-              </div>;
-            })}</div> : <p className="mt-4 text-sm text-muted-foreground">No colour variants.</p>}
-          </article>)}
-        </div>
-      </section>
-
+      <ProductEditor products={overview.products} onSaved={loadOverview} />
       <section id="orders" className="mt-12" aria-labelledby="orders-title">
         <h2 id="orders-title" className="text-3xl text-primary">Orders</h2>
         <div className="mt-5 space-y-3">{overview.orders.slice(0, 20).map((order) => <article key={order.id} className="flex flex-wrap items-center justify-between gap-4 border border-border p-4"><div><p className="font-medium">{order.customer_name || order.customer_email || "Guest order"}</p><p className="text-sm text-muted-foreground">{order.status} Â· {new Date(order.created_at).toLocaleDateString()}</p></div><div className="flex gap-2">{order.status === "pending" && <Button type="button" variant="outline" disabled={saving === order.id} onClick={() => void updateOrder(order.id, "view")}>Open & process</Button>}{order.status === "processing" && <Button type="button" variant="outline" disabled={saving === order.id} onClick={() => void updateOrder(order.id, "complete")}>Mark completed &amp; sent</Button>}</div></article>)}{overview.orders.length === 0 && <p className="border-y py-6 text-sm text-muted-foreground">No orders yet.</p>}</div>
@@ -236,7 +228,7 @@ function AdminPage() {
         <form className="mt-5 grid gap-3 border border-border p-4 sm:grid-cols-[1fr_14rem_auto]" onSubmit={event=>{event.preventDefault();if(teamUserId)void changeStaffRole(teamUserId,teamRole,true);}}><label className="text-sm">Neon Auth user ID<Input required value={teamUserId} onChange={event=>setTeamUserId(event.target.value)} /></label><label className="text-sm">Role<select className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3" value={teamRole} onChange={event=>setTeamRole(event.target.value as typeof teamRole)}><option value="support_staff">Support Staff</option><option value="technical_officer">Technical Officer</option></select></label><Button className="self-end" disabled={saving!==null}>Grant role</Button></form>
       </section>}
       <section id="settings" className="mt-12" aria-labelledby="settings-title"><h2 id="settings-title" className="text-3xl text-primary">Settings</h2>
-        <form className="mt-5 max-w-xl space-y-3 border border-border p-5" onSubmit={changePassword}><h3 className="text-xl">Change your password</h3><label className="block text-sm">New password<Input type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={event=>setNewPassword(event.target.value)} /></label><Button disabled={saving==="password"}>{saving==="password"?"Saving…":"Update password"}</Button></form>
+        {overview.role === "super_admin" ? <form className="mt-5 max-w-xl space-y-3 border border-border p-5" onSubmit={changePassword}><h3 className="text-xl">Change your password</h3><label className="block text-sm">Current password<Input type="password" autoComplete="current-password" required value={oldPassword} onChange={event=>setOldPassword(event.target.value)} /></label><label className="block text-sm">New password<Input type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={event=>setNewPassword(event.target.value)} /></label><label className="block text-sm">Confirm new password<Input type="password" minLength={8} autoComplete="new-password" required value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)} /></label><Button disabled={saving==="password"}>{saving==="password"?"Saving…":"Update password"}</Button></form> : <p className="mt-4 text-sm text-muted-foreground">Only the Super Admin can change the account password here.</p>}
         <div className="mt-10"><h3 className="text-2xl text-primary">Logistics rates</h3><p className="mt-1 text-sm text-muted-foreground">Choose GUO or DHL, a destination, a maximum weight and its price. The Shop then uses that partner’s price when the customer selects that country.</p><form className="mt-4 grid gap-3 border border-border p-5 sm:grid-cols-2 lg:grid-cols-4" onSubmit={addShippingRate}>
           <label className="text-sm">Shipping partner<select name="carrier" className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3"><option value="GUO">GUO</option><option value="DHL">DHL</option></select></label><label className="text-sm">Destination country<select name="destination_country" required className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3"><option value="">Choose country</option>{COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><label className="text-sm">Maximum weight (kg)<Input name="max_weight_kg" type="number" min="0.01" step="0.01" required /></label><label className="text-sm">Price in destination currency<Input name="price" type="number" min="0.01" step="0.01" required /></label><label className="text-sm">Delivery min days<Input name="transit_days_min" type="number" min="1" defaultValue="3" required /></label><label className="text-sm">Delivery max days<Input name="transit_days_max" type="number" min="1" defaultValue="7" required /></label><Button className="sm:col-span-2 lg:col-span-4" disabled={saving==="rate"}>{saving==="rate"?"Saving…":"Save logistics rate"}</Button>
         </form><div className="mt-4 space-y-2">{overview.rates.map(rate=><div key={rate.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm"><span>{rate.carrier} · {rate.zone}{rate.destination_country?" · "+rate.destination_country:" · all destinations in zone"} · up to {rate.max_weight_kg} kg</span><span>{Object.entries(rate.fixed_prices||{}).map(([currency,amount])=>currency+" "+amount).join(" · ")}</span></div>)}</div></div>

@@ -94,7 +94,7 @@ function ProductPage() {
           <div className="gold-rule my-6" />
           <p className="leading-relaxed text-muted-foreground">{p.description}</p>
 
-          <div className="mt-8">
+          {p.has_variants && <div className="mt-8">
             <p className="text-xs uppercase tracking-[0.2em]">Colour — <span className="text-muted-foreground">{v?.color_name}</span></p>
             <div className="mt-3 flex gap-3">
               {p.variants.map((x, i) => (
@@ -105,7 +105,7 @@ function ProductPage() {
               ))}
             </div>
             {!mto && v && <p className="mt-2 text-xs text-muted-foreground">{v.in_stock ? "In stock — ships within 1–3 working days" : "Handcrafted on order: 7–15 working days"}</p>}
-          </div>
+          </div>}
 
           <dl className="mt-8 grid gap-3 border-y border-border py-6 text-sm">
             {mto && <div className="flex justify-between"><dt>Production time</dt><dd>{p.production_days_min}–{p.production_days_max} working days</dd></div>}

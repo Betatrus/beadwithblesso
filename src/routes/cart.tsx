@@ -1,11 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Minus, Plus } from "lucide-react";
 import { listRates } from "@/lib/catalog.functions";
 import { createOrder } from "@/lib/orders.functions";
 import { useStore } from "@/lib/store";
-import { COUNTRIES, formatMoney, priceIn, shippingCost } from "@/lib/pricing";
+import { COUNTRIES, formatMoney, priceIn, shippingOptions } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,9 +30,12 @@ function Cart() {
   const { cart, setQty, currency, country, setCountry, clear } = useStore();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [selectedCarrier,setSelectedCarrier]=useState("");
   const subtotal = cart.reduce((s, l) => s + priceIn(l.prices, currency, country) * l.qty, 0);
   const weight = cart.reduce((s, l) => s + l.weight_kg * l.qty, 0);
-  const ship = shippingCost(rates, country, weight, currency);
+  const shippingQuotes = shippingOptions(rates, country, weight, currency);
+  const ship = shippingQuotes.find(option=>option.carrier===selectedCarrier)||shippingQuotes[0]||null;
+  useEffect(()=>{setSelectedCarrier(shippingQuotes[0]?.carrier||'')},[country,weight,currency,rates]);
   const countryMap = new Map(COUNTRIES);
   for (const rate of rates) if (rate.destination_country && !countryMap.has(rate.destination_country)) countryMap.set(rate.destination_country, rate.destination_country);
   const destinationCountries = [...countryMap.entries()];
@@ -45,7 +48,7 @@ function Cart() {
     try {
       const { token } = await createOrder({
         data: {
-          currency, country, items: cart.map((l) => ({ variant_id: l.variant_id, qty: l.qty })),
+          currency, country, carrier:ship?.carrier, items: cart.map((l) => ({ variant_id: l.variant_id, qty: l.qty })),
           customer_name: g("name"), customer_email: g("email"), customer_phone: g("phone"), address: g("address"), notes: g("notes") || undefined,
         },
       });
@@ -106,7 +109,7 @@ function Cart() {
         </div>
         <dl className="mt-6 space-y-2 border-t border-border pt-4 text-sm">
           <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatMoney(subtotal, currency)}</dd></div>
-          <div className="flex justify-between"><dt>Shipping {ship ? `(${ship.carrier}, ${weight.toFixed(1)}kg)` : ""}</dt><dd>{ship ? formatMoney(ship.amount, currency) : "Price unavailable for this destination"}</dd></div>
+          <div className="space-y-2"><dt>Shipping · {weight.toFixed(2)} kg</dt><dd className="space-y-2">{shippingQuotes.length?shippingQuotes.map((option,index)=><label key={option.carrier} className="flex cursor-pointer items-center justify-between gap-3 rounded border p-3"><span className="flex items-center gap-2"><input type="radio" name="shipping-carrier" value={option.carrier} checked={ship?.carrier===option.carrier} onChange={()=>setSelectedCarrier(option.carrier)}/><span><span className="block font-medium">{option.carrier}{option.carrier==="DHL"?" · Faster":""}</span><span className="text-xs text-muted-foreground">{option.transit_days_min&&option.transit_days_max?`${option.transit_days_min}–${option.transit_days_max} days`:"Delivery timing from partner"}{index===0?<span className="ml-2 font-medium text-primary">Recommended · lowest price</span>:null}</span></span></span><span className="font-medium">{formatMoney(option.amount,currency)}</span></label>):<span className="text-sm text-muted-foreground">Price unavailable for this destination</span>}</dd></div>
           <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3 font-display text-2xl font-semibold text-primary"><dt>Total to pay</dt><dd className="text-right">{formatMoney(subtotal + (ship?.amount ?? 0), currency)}</dd></div>
         </dl>
         <p className="mt-5 text-sm text-muted-foreground">Online payment is not available yet, so orders cannot be placed here just now.</p>

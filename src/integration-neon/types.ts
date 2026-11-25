@@ -332,117 +332,16 @@ export type Database = {
         ]
       }
       product_variants: {
-        Row: {
-          color_hex: string
-          color_name: string
-          created_at: string
-          fulfillment_model: string
-          id: string
-          images: string[]
-          in_stock: boolean
-          product_id: string
-          sort: number
-          stock_quantity: number
-        }
-        Insert: {
-          color_hex?: string
-          color_name: string
-          created_at?: string
-          fulfillment_model?: string
-          id?: string
-          images?: string[]
-          in_stock?: boolean
-          product_id: string
-          sort?: number
-          stock_quantity?: number
-        }
-        Update: {
-          color_hex?: string
-          color_name?: string
-          created_at?: string
-          fulfillment_model?: string
-          id?: string
-          images?: string[]
-          in_stock?: boolean
-          product_id?: string
-          sort?: number
-          stock_quantity?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "product_variants_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
+        Row: { color_hex: string; color_name: string; created_at: string; fulfillment_model: string; id: string; image_public_ids: string[]; images: string[]; in_stock: boolean; product_id: string; sku: string | null; sort: number; stock_quantity: number };
+        Insert: { color_hex?: string; color_name: string; created_at?: string; fulfillment_model?: string; id?: string; image_public_ids?: string[]; images?: string[]; in_stock?: boolean; product_id: string; sku?: string | null; sort?: number; stock_quantity?: number };
+        Update: { color_hex?: string; color_name?: string; created_at?: string; fulfillment_model?: string; id?: string; image_public_ids?: string[]; images?: string[]; in_stock?: boolean; product_id?: string; sku?: string | null; sort?: number; stock_quantity?: number };
+        Relationships: [{ foreignKeyName: "product_variants_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] }];
       }
       products: {
-        Row: {
-          category: string
-          created_at: string
-          description: string
-          dimensions: string | null
-          fixed_prices: Json
-          fulfillment: string
-          id: string
-          is_active: boolean
-          is_best_seller: boolean
-          name: string
-          price_eur: number
-          price_gbp: number
-          price_ngn: number
-          price_usd: number
-          production_days_max: number
-          production_days_min: number
-          slug: string
-          sort: number
-          weight_kg: number
-        }
-        Insert: {
-          category?: string
-          created_at?: string
-          description?: string
-          dimensions?: string | null
-          fixed_prices?: Json
-          fulfillment?: string
-          id?: string
-          is_active?: boolean
-          is_best_seller?: boolean
-          name: string
-          price_eur?: number
-          price_gbp?: number
-          price_ngn?: number
-          price_usd?: number
-          production_days_max?: number
-          production_days_min?: number
-          slug: string
-          sort?: number
-          weight_kg?: number
-        }
-        Update: {
-          category?: string
-          created_at?: string
-          description?: string
-          dimensions?: string | null
-          fixed_prices?: Json
-          fulfillment?: string
-          id?: string
-          is_active?: boolean
-          is_best_seller?: boolean
-          name?: string
-          price_eur?: number
-          price_gbp?: number
-          price_ngn?: number
-          price_usd?: number
-          production_days_max?: number
-          production_days_min?: number
-          slug?: string
-          sort?: number
-          weight_kg?: number
-        }
-        Relationships: []
+        Row: { category: string; created_at: string; description: string; dimensions: string | null; discount_currency: string | null; discount_type: string | null; discount_value: number | null; fixed_prices: Json; fulfillment: string; has_variants: boolean; id: string; is_active: boolean; is_best_seller: boolean; name: string; price_eur: number; price_gbp: number; price_ngn: number; price_usd: number; production_days_max: number; production_days_min: number; sku: string | null; slug: string; sort: number; weight_kg: number };
+        Insert: { category?: string; created_at?: string; description?: string; dimensions?: string | null; discount_currency?: string | null; discount_type?: string | null; discount_value?: number | null; fixed_prices?: Json; fulfillment?: string; has_variants?: boolean; id?: string; is_active?: boolean; is_best_seller?: boolean; name: string; price_eur?: number; price_gbp?: number; price_ngn?: number; price_usd?: number; production_days_max?: number; production_days_min?: number; sku?: string | null; slug: string; sort?: number; weight_kg?: number };
+        Update: { category?: string; created_at?: string; description?: string; dimensions?: string | null; discount_currency?: string | null; discount_type?: string | null; discount_value?: number | null; fixed_prices?: Json; fulfillment?: string; has_variants?: boolean; id?: string; is_active?: boolean; is_best_seller?: boolean; name?: string; price_eur?: number; price_gbp?: number; price_ngn?: number; price_usd?: number; production_days_max?: number; production_days_min?: number; sku?: string | null; slug?: string; sort?: number; weight_kg?: number };
+        Relationships: [];
       }
       shipping_rates: {
         Row: {

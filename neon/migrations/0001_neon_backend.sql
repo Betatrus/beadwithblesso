@@ -36,6 +36,7 @@ $$;
 CREATE TABLE IF NOT EXISTS public.products (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
+  sku text UNIQUE,
   name text NOT NULL,
   description text NOT NULL DEFAULT '',
   category text NOT NULL DEFAULT 'beaded-bags' REFERENCES public.product_categories(slug),
@@ -50,6 +51,10 @@ CREATE TABLE IF NOT EXISTS public.products (
   price_usd numeric NOT NULL DEFAULT 0,
   fixed_prices jsonb NOT NULL DEFAULT '{}'::jsonb,
   is_best_seller boolean NOT NULL DEFAULT false,
+  has_variants boolean NOT NULL DEFAULT true,
+  discount_type text CHECK (discount_type IN ('amount', 'percent')),
+  discount_value numeric CHECK (discount_value IS NULL OR discount_value > 0),
+  discount_currency text,
   is_active boolean NOT NULL DEFAULT true,
   sort integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now()
@@ -59,8 +64,10 @@ CREATE TABLE IF NOT EXISTS public.product_variants (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
   color_name text NOT NULL,
+  sku text UNIQUE,
   color_hex text NOT NULL DEFAULT '#C29B53',
   images text[] NOT NULL DEFAULT '{}',
+  image_public_ids text[] NOT NULL DEFAULT '{}',
   in_stock boolean NOT NULL DEFAULT true,
   stock_quantity integer NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
   reserved_quantity integer NOT NULL DEFAULT 0 CHECK (reserved_quantity >= 0 AND reserved_quantity <= stock_quantity),
@@ -69,6 +76,14 @@ CREATE TABLE IF NOT EXISTS public.product_variants (
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (fulfillment_model <> 'inventory' OR stock_quantity - reserved_quantity > 0)
 );
+
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS sku text UNIQUE;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS has_variants boolean NOT NULL DEFAULT true;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS discount_type text;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS discount_value numeric;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS discount_currency text;
+ALTER TABLE public.product_variants ADD COLUMN IF NOT EXISTS sku text UNIQUE;
+ALTER TABLE public.product_variants ADD COLUMN IF NOT EXISTS image_public_ids text[] NOT NULL DEFAULT '{}';
 
 CREATE OR REPLACE FUNCTION public.switch_empty_variant_to_production()
 RETURNS trigger LANGUAGE plpgsql AS $$

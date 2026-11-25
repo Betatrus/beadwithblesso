@@ -67,22 +67,25 @@ export function shippingZone(country: string): { zone: Zone } {
 
 export type ShippingRate = PriceFields & { carrier: string; zone: string; max_weight_kg: number; destination_country?: string | null; transit_days_min?: number | null; transit_days_max?: number | null };
 
-/** Picks the smallest weight bracket that fits; heavier parcels use the top bracket. */
-export function shippingCost(
-  rates: ShippingRate[],
-  country: string,
-  weightKg: number,
-  currency: Currency,
-): { carrier: string; amount: number; transit_days_min: number | null; transit_days_max: number | null } | null {
-  const countryCode = country.toUpperCase();
-  const countryRates = rates.filter((rate) => rate.destination_country?.toUpperCase() === countryCode);
-  const fit = countryRates
-    .filter((rate) => Number(rate.max_weight_kg) >= weightKg && fixedPrice(rate, currency, countryCode) !== null)
-    .sort((a, b) => Number(a.max_weight_kg) - Number(b.max_weight_kg))[0];
-  if (!fit) return null;
-  return { carrier: fit.carrier, amount: priceIn(fit, currency, countryCode), transit_days_min: fit.transit_days_min ?? null, transit_days_max: fit.transit_days_max ?? null };
+/** Returns the best applicable bracket for each shipping partner at a destination. */
+export function shippingOptions(rates: ShippingRate[], country: string, weightKg: number, currency: Currency): { carrier:string; amount:number; max_weight_kg:number; transit_days_min:number|null; transit_days_max:number|null }[] {
+  const code=country.toUpperCase();
+  const matching=rates.filter(rate=>rate.destination_country?.toUpperCase()===code&&fixedPrice(rate,currency,code)!==null);
+  const carriers=[...new Set(matching.map(rate=>rate.carrier))];
+  return carriers.flatMap(carrier=>{
+    const choices=matching.filter(rate=>rate.carrier===carrier).sort((a,b)=>Number(a.max_weight_kg)-Number(b.max_weight_kg));
+    const selected=choices.find(rate=>Number(rate.max_weight_kg)>=weightKg)||choices.at(-1);
+    return selected?[{carrier,amount:priceIn(selected,currency,code),max_weight_kg:Number(selected.max_weight_kg),transit_days_min:selected.transit_days_min??null,transit_days_max:selected.transit_days_max??null}]:[];
+  }).sort((a,b)=>a.amount-b.amount||(a.transit_days_max??999)-(b.transit_days_max??999));
 }
 
+/** Uses the lowest available partner quote as the default estimate. */
+export function shippingCost(rates: ShippingRate[], country: string, weightKg: number, currency: Currency): { carrier:string; amount:number; transit_days_min:number|null; transit_days_max:number|null }|null {
+  const option=shippingOptions(rates,country,weightKg,currency)[0];
+  if(!option)return null;
+  const {carrier,amount,transit_days_min,transit_days_max}=option;
+  return {carrier,amount,transit_days_min,transit_days_max};
+}
 const COUNTRY_CODES = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
 const countryDisplayNames = new Intl.DisplayNames(["en"], { type: "region" });
-export const COUNTRIES: [string, string][] = COUNTRY_CODES.map((code) => [code, countryDisplayNames.of(code) || code]).sort((a, b) => a[1].localeCompare(b[1]));
+export const COUNTRIES: [string, string][] = COUNTRY_CODES.map((code): [string, string] => [code, countryDisplayNames.of(code) || code]).sort((a, b) => (a[1] || "").localeCompare(b[1] || ""));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currencyForCountry, fixedPrice, madeToOrder, shippingCost, shippingZone, type ShippingRate } from "./pricing";
+import { currencyForCountry, fixedPrice, madeToOrder, shippingCost, shippingOptions, shippingZone, type ShippingRate } from "./pricing";
 
 const r = (carrier: string, zone: string, max: number, ngn: number, usd: number): ShippingRate => ({
   carrier, zone, max_weight_kg: max, price_ngn: ngn, price_gbp: 0, price_eur: 0, price_usd: usd,
@@ -41,7 +41,18 @@ describe("shipping carrier", () => {
     expect(shippingCost(rates, "NG", 1.5, "NGN")).toEqual({ carrier: "GUO", amount: 8500, transit_days_min: null, transit_days_max: null });
     expect(shippingCost(rates, "US", 0.5, "USD")).toEqual({ carrier: "DHL", amount: 45, transit_days_min: null, transit_days_max: null });
   });
-  it("honors the configured partner for each country instead of assuming a regional carrier", () => {
+  it("lists both partners with the lowest country and weight quote first", () => {
+    const ghana = [
+      { ...r("GUO", "africa", 0.5, 0, 0), destination_country: "GH", fixed_prices: { GHS: 80 }, transit_days_min: 4, transit_days_max: 6 },
+      { ...r("GUO", "africa", 1.5, 0, 0), destination_country: "GH", fixed_prices: { GHS: 120 }, transit_days_min: 4, transit_days_max: 6 },
+      { ...r("DHL", "africa", 0.5, 0, 0), destination_country: "GH", fixed_prices: { GHS: 150 }, transit_days_min: 2, transit_days_max: 3 },
+      { ...r("DHL", "africa", 1.5, 0, 0), destination_country: "GH", fixed_prices: { GHS: 240 }, transit_days_min: 2, transit_days_max: 3 },
+    ];
+    const options = shippingOptions(ghana, "GH", 1, "GHS");
+    expect(options.map(({ carrier, amount }) => [carrier, amount])).toEqual([["GUO", 120], ["DHL", 240]]);
+    expect(options[0]?.transit_days_max).toBe(6);
+    expect(options[1]?.transit_days_max).toBe(3);
+  });  it("honors the configured partner for each country instead of assuming a regional carrier", () => {
     const ghanaRate = { ...r("DHL", "africa", 2, 0, 0), destination_country: "GH", fixed_prices: { GHS: 1200 } };
     expect(shippingCost([ghanaRate], "GH", 1, "GHS")).toEqual({ carrier: "DHL", amount: 1200, transit_days_min: null, transit_days_max: null });
     expect(shippingCost([], "GH", 1, "GHS")).toBeNull();
