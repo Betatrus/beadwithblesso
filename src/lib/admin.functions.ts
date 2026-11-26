@@ -138,6 +138,12 @@ export const saveRate = createServerFn({ method: "POST" }).middleware([requireNe
   if (error) throw new Error("Shipping could not be saved");
   return { ok: true };
 });
+export const importShippingRates = createServerFn({ method: "POST" }).middleware([requireNeonAuth]).inputValidator((value: unknown) => z.object({ rates: z.array(rateSchema).min(1).max(500) }).parse(value)).handler(async ({ data, context }) => {
+  await assertOperator(context.userId);
+  const { error } = await context.neon.from("shipping_rates").upsert(data.rates);
+  if (error) throw new Error("Shipping rates could not be imported. Check the file and try again.");
+  return { imported: data.rates.length };
+});
 export const saveArticle = createServerFn({ method: "POST" }).middleware([requireNeonAuth]).inputValidator((value: unknown) => articleSchema.parse(value)).handler(async ({ data, context }) => {
   await assertOperator(context.userId);
   const { error } = await context.neon.from("articles").upsert((({ id, ...rest }) => ({ ...rest, updated_at: new Date().toISOString(), ...(id ? { id } : {}) }))(data));
