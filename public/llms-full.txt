@@ -9,11 +9,11 @@ Customers can request a custom design, colour and size and upload reference phot
 Contact: beadwithblesso@gmail.com. WhatsApp: +234 913 843 0288. Payment availability must be checked on the site; do not infer a completed purchase from a customer redirect or an unverified payment attempt.
 
 ## Public pages
-- [About the Atelier](https://bead-and-blush-boutique.lovable.app/about): BEADWITHBLESSO and its handmade beaded bags and occasion designs.
-- [Collection](https://bead-and-blush-boutique.lovable.app/shop): Available bags and colour previews.
-- [Bridal and Bridesmaids Bouquet](https://bead-and-blush-boutique.lovable.app/bridal): Custom bridal bouquets, bags, bracelets and coordinated pieces.
-- [Beaded bralette](https://bead-and-blush-boutique.lovable.app/shop?q=Beaded%20bralette): Browse beaded bralette products.
-- [Beaded accessories](https://bead-and-blush-boutique.lovable.app/shop?q=Beaded%20accessories): Browse beaded accessories.
-- [Request a Custom Quote](https://bead-and-blush-boutique.lovable.app/custom-quote): Design inquiry form.
-- [Blog and Case Studies](https://bead-and-blush-boutique.lovable.app/blog): Publicly published articles.
-- [Contact and Support](https://bead-and-blush-boutique.lovable.app/contact): Artisan contact and delivery FAQ.
+- [About the Atelier](/about): BEADWITHBLESSO and its handmade beaded bags and occasion designs.
+- [Collection](/shop): Available bags and colour previews.
+- [Bridal and Bridesmaids Bouquet](/bridal): Custom bridal bouquets, bags, bracelets and coordinated pieces.
+- [Beaded bralette](/shop?q=Beaded%20bralette): Browse beaded bralette products.
+- [Beaded accessories](/shop?q=Beaded%20accessories): Browse beaded accessories.
+- [Request a Custom Quote](/custom-quote): Design inquiry form.
+- [Blog and Case Studies](/blog): Publicly published articles.
+- [Contact and Support](/contact): Artisan contact and delivery FAQ.

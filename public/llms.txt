@@ -3,13 +3,13 @@
 > Handmade beaded bags and Bridal and Bridesmaids Bouquet from the BEADWITHBLESSO atelier.
 
 ## Pages
-- [Home](https://bead-and-blush-boutique.lovable.app/): The atelier and collection.
-- [Shop](https://bead-and-blush-boutique.lovable.app/shop): Beaded bags with regional fixed prices.
-- [Bridal](https://bead-and-blush-boutique.lovable.app/bridal): Bridal bouquets, bags, bracelets and bridesmaid pieces.
-- [About the Atelier](https://bead-and-blush-boutique.lovable.app/about): BEADWITHBLESSO craftsmanship, collections and made-to-order designs.
-- [Custom quote](https://bead-and-blush-boutique.lovable.app/custom-quote): Request a personalized design.
-- [Journal](https://bead-and-blush-boutique.lovable.app/blog): Published atelier stories and case studies.
-- [Contact](https://bead-and-blush-boutique.lovable.app/contact): Email, WhatsApp and delivery support.
+- [Home](/): The atelier and collection.
+- [Shop](/shop): Beaded bags with regional fixed prices.
+- [Bridal](/bridal): Bridal bouquets, bags, bracelets and bridesmaid pieces.
+- [About the Atelier](/about): BEADWITHBLESSO craftsmanship, collections and made-to-order designs.
+- [Custom quote](/custom-quote): Request a personalized design.
+- [Journal](/blog): Published atelier stories and case studies.
+- [Contact](/contact): Email, WhatsApp and delivery support.
 
 ## Optional
-- [Extended guide](https://bead-and-blush-boutique.lovable.app/llms-full.txt): Brand, pricing and fulfillment overview.
+- [Extended guide](/llms-full.txt): Brand, pricing and fulfillment overview.
