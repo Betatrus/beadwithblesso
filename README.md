@@ -19,7 +19,9 @@ Neon is the target for PostgreSQL, authentication, public data access, quote ref
 
 The admin order lifecycle is: payment-verified order received as `pending`; staff accepts it to move it to `processing`; once the order is ready for dispatch, staff marks it `completed`. Neon PostgreSQL queues a Brevo email only after a verified payment creates a pending order, then queues updates when staff move the order to processing or ready for dispatch. The Neon scheduled function sends and retries those messages. The emails include the customer first name, order number, item variants, quantities, totals, and status-specific next steps. Made-to-order items are described as taking approximately 15 days. Paystack checkout and its verified webhook are not connected yet, so no real payment confirmation emails can be generated until that integration is completed.
 
-Staff roles are `super_admin`, `support_staff` and `technical_officer`. Support staff can manage operational work and view status reports. Financial summaries and CSV export are restricted server-side to Super Admin and Technical Officer. Super Admin manages staff roles. Bootstrap the first Super Admin directly in the Neon console after creating that staff account:
+Staff roles are `super_admin`, `support_staff` and `technical_officer` (shown in the admin UI as **Technical Staff**). Support Staff can manage operational work and view status reports. Super Admin and Technical Staff have full admin and finance access; Technical Staff cannot create staff accounts or grant/revoke roles. Super Admin can create Support Staff and Technical Staff accounts with an email and initial password. All admin roles can change their own password in Settings. Passwords are sent to Neon Auth and are not stored in the app database.
+
+Bootstrap the first Super Admin by creating its email/password account in Neon Auth, then run this once in the intended Neon database with that user's Auth ID:
 
 ```sql
 INSERT INTO public.user_roles (user_id, role) VALUES ('<Neon Auth user id>', 'super_admin');

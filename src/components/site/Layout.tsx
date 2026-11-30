@@ -77,15 +77,15 @@ function Header() {
           </form>
           <nav className="my-5 flex flex-col gap-1">
             <Link to="/" onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 border-b border-primary-foreground/15 px-3 py-4 text-xs uppercase tracking-[0.15em]">Home<ChevronRight className="h-4 w-4 shrink-0" /></Link>
-            <div className="border-y border-primary-foreground/20 bg-gold text-primary-foreground">
+            <div className="border-y border-primary/15 bg-[#dfe7ff] text-primary">
               <div className="flex items-center justify-between px-4 py-3">
                 <Link to="/shop" onClick={() => setOpen(false)} className="flex-1 py-1 text-sm font-semibold uppercase tracking-[0.15em]">Shop</Link>
-                <button type="button" aria-label={shopExpanded ? "Collapse shop categories" : "Expand shop categories"} aria-expanded={shopExpanded} onClick={() => setShopExpanded((expanded) => !expanded)} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-primary-foreground/10">
+                <button type="button" aria-label={shopExpanded ? "Collapse shop categories" : "Expand shop categories"} aria-expanded={shopExpanded} onClick={() => setShopExpanded((expanded) => !expanded)} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-primary/10">
                   <ChevronDown className={`h-5 w-5 transition-transform ${shopExpanded ? "rotate-180" : ""}`} />
                 </button>
               </div>
-              {shopExpanded && <div role="group" aria-label="Shop categories" className="border-t border-primary-foreground/20 px-3">
-                {SHOP_CATEGORIES.map((item) => <Link key={item.key} to="/shop" search={{ category: item.key }} onClick={() => setOpen(false)} className="flex min-h-16 items-center justify-between border-b border-primary-foreground/20 px-3 text-sm font-semibold uppercase tracking-[0.12em] last:border-b-0">{item.label}<ChevronRight className="h-5 w-5 shrink-0" /></Link>)}
+              {shopExpanded && <div role="group" aria-label="Shop categories" className="border-t border-primary/15 px-3">
+                {SHOP_CATEGORIES.map((item) => <Link key={item.key} to="/shop" search={{ category: item.key }} onClick={() => setOpen(false)} className="flex min-h-16 items-center justify-between border-b border-primary/15 px-3 text-sm font-semibold uppercase tracking-[0.12em] last:border-b-0">{item.label}<ChevronRight className="h-5 w-5 shrink-0" /></Link>)}
               </div>}
             </div>
             {[
@@ -164,7 +164,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      {!home && <BackNav path={path} />}
+      {!home && !path.startsWith("/admin") && <BackNav path={path} />}
       <main className="flex-1">{children}</main>
       {home && <Footer />}
     </div>

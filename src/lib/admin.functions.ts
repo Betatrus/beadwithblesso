@@ -27,6 +27,9 @@ function canViewFinances(roles: StaffRole[]) {
   return roles.some((role) => role === "super_admin" || role === "technical_officer");
 }
 function canManageStaff(roles: StaffRole[]) {
+  return roles.some((role) => role === "super_admin" || role === "technical_officer");
+}
+function canAssignStaffRoles(roles: StaffRole[]) {
   return roles.includes("super_admin");
 }
 
@@ -68,6 +71,7 @@ export const adminOverview = createServerFn({ method: "POST" }).middleware([requ
     team,
     canViewFinances: financeAccess,
     canManageStaff: canManageStaff(roles),
+    canAssignRoles: canAssignStaffRoles(roles),
   };
 });
 
@@ -171,18 +175,34 @@ export const saveSettings = createServerFn({ method: "POST" }).middleware([requi
   return { ok: true };
 });
 
-export const setStaffPermission=createServerFn({method:"POST"}).middleware([requireNeonAuth]).inputValidator((v:unknown)=>z.object({user_id:z.string().trim().min(1).max(128),permission:z.literal("export_data"),grant:z.boolean()}).parse(v)).handler(async({data,context})=>{if(!canManageStaff(await rolesFor(context.userId))||data.user_id===context.userId)throw new Error("Only a Super Admin can change another staff member's access.");if(data.grant&&!((await rolesFor(data.user_id)).includes("support_staff")))throw new Error("Only support staff can be granted this export permission.");const sql=getDatabase();if(data.grant)await sql`INSERT INTO public.staff_permissions(user_id,permission,granted_by) VALUES(${data.user_id},${data.permission},${context.userId}) ON CONFLICT(user_id,permission) DO NOTHING`;else await sql`DELETE FROM public.staff_permissions WHERE user_id=${data.user_id} AND permission=${data.permission}`;return{ok:true};});
+export const setStaffPermission=createServerFn({method:"POST"}).middleware([requireNeonAuth]).inputValidator((v:unknown)=>z.object({user_id:z.string().trim().min(1).max(128),permission:z.literal("export_data"),grant:z.boolean()}).parse(v)).handler(async({data,context})=>{if(!canManageStaff(await rolesFor(context.userId))||data.user_id===context.userId)throw new Error("Only Super Admin or Technical Staff can change another staff member's export access.");if(data.grant&&!((await rolesFor(data.user_id)).includes("support_staff")))throw new Error("Only support staff can be granted this export permission.");const sql=getDatabase();if(data.grant)await sql`INSERT INTO public.staff_permissions(user_id,permission,granted_by) VALUES(${data.user_id},${data.permission},${context.userId}) ON CONFLICT(user_id,permission) DO NOTHING`;else await sql`DELETE FROM public.staff_permissions WHERE user_id=${data.user_id} AND permission=${data.permission}`;return{ok:true};});
 
 export const assignStaff = createServerFn({ method: "POST" }).middleware([requireNeonAuth]).inputValidator((value: unknown) => z.object({ user_id: z.string().trim().min(1).max(128), role: z.enum(["support_staff", "technical_officer"]), grant: z.boolean() }).parse(value)).handler(async ({ data, context }) => {
-  if (!canManageStaff(await rolesFor(context.userId)) || data.user_id === context.userId) throw new Error("Only the Super Admin can change staff access, and they cannot change their own role.");
+  if (!canAssignStaffRoles(await rolesFor(context.userId)) || data.user_id === context.userId) throw new Error("Only the Super Admin can assign staff roles, and they cannot change their own role.");
   const sql = getDatabase();
   if (data.grant) await sql`INSERT INTO public.user_roles (user_id, role) VALUES (${data.user_id}, ${data.role}) ON CONFLICT (user_id, role) DO NOTHING`;
   else await sql`DELETE FROM public.user_roles WHERE user_id=${data.user_id} AND role=${data.role}`;
   return { ok: true };
 });
 
+export const createStaffAccount = createServerFn({ method: "POST" }).middleware([requireNeonAuth]).inputValidator((value: unknown) => z.object({ name: z.string().trim().min(1).max(200), email: z.string().trim().email().max(255).transform((email) => email.toLowerCase()), password: z.string().min(8).max(128), role: z.enum(["support_staff", "technical_officer"]) }).parse(value)).handler(async ({ data, context }) => {
+  if (!canAssignStaffRoles(await rolesFor(context.userId))) throw new Error("Only the Super Admin can create staff accounts.");
+  const authBaseUrl = process.env.NEON_AUTH_BASE_URL?.replace(/\/+$/, "");
+  if (!authBaseUrl) throw new Error("Neon Auth server URL is not configured.");
+  const response = await fetch(`${authBaseUrl}/sign-up/email`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: data.name, email: data.email, password: data.password }),
+  });
+  const result = await response.json().catch(() => null) as { user?: { id?: unknown; email?: unknown }; message?: string } | null;
+  if (!response.ok || typeof result?.user?.id !== "string") throw new Error("Could not create the staff account. Confirm that this email is not already registered and Neon Auth permits sign-up.");
+  const sql = getDatabase();
+  await sql`INSERT INTO public.user_roles (user_id, role) VALUES (${result.user.id}, ${data.role}) ON CONFLICT (user_id, role) DO NOTHING`;
+  return { user_id: result.user.id, email: typeof result.user.email === "string" ? result.user.email : data.email, role: data.role };
+});
+
 export const createInvoice = createServerFn({ method: "POST" }).middleware([requireNeonAuth]).inputValidator((value: unknown) => z.object({ design: z.string().trim().min(1).max(2000), currency: z.enum(["NGN", "GHS", "KES", "ZAR", "GBP", "EUR", "CAD", "AUD", "NZD", "MXN", "PHP", "USD"]), country: z.string().regex(/^[A-Z]{2}$/), weight_kg: z.number().positive().max(100), price: z.number().positive().max(1_000_000_000), days: z.number().int().min(1).max(30) }).parse(value)).handler(async ({ data, context }) => {
-  if (!canViewFinances(await rolesFor(context.userId))) throw new Error("Only the Super Admin and Technical Officer can create invoices.");
+  if (!canViewFinances(await rolesFor(context.userId))) throw new Error("Only the Super Admin and Technical Staff can create invoices.");
   const { days, ...invoice } = data;
   const { data: row, error } = await context.neon.from("custom_invoices").insert({ ...invoice, expires_at: new Date(Date.now() + days * 86400000).toISOString() }).select("token").single();
   if (error) throw new Error("Invoice could not be created");
