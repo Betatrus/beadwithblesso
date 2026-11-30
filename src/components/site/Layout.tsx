@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { Menu, ShoppingBag, ChevronRight, ChevronLeft, Search, Mail } from "lucide-react";
+import { Menu, ShoppingBag, ChevronRight, ChevronLeft, ChevronDown, Search, Mail } from "lucide-react";
 import { Icons, Logo } from "./Brand";
 import { useStore } from "@/lib/store";
 import { CURRENCIES, CURRENCY_SYMBOL, MARKETS, type Currency } from "@/lib/pricing";
@@ -13,6 +13,12 @@ const NAV = [
   { to: "/shop", label: "Shop Beadedbags" },
   { to: "/bridal", label: "Bridal Bouquets / Bridesmaid" },
   { to: "/custom-quote", label: "Request a Custom Quote" },
+] as const;
+
+const SHOP_CATEGORIES = [
+  { key: "beaded-accessories", label: "Beaded Accessories" },
+  { key: "beaded-bags", label: "Beaded Bags" },
+  { key: "beaded-bralet", label: "Beaded Bralet" },
 ] as const;
 
 export function CurrencySwitcher() {
@@ -34,6 +40,7 @@ export function CurrencySwitcher() {
 function Header() {
   const { cart } = useStore();
   const [open, setOpen] = useState(false);
+  const [shopExpanded, setShopExpanded] = useState(true);
   const navigate = useNavigate();
   const { country, setCountry } = useStore();
   const [search, setSearch] = useState("");
@@ -70,9 +77,16 @@ function Header() {
           </form>
           <nav className="my-5 flex flex-col gap-1">
             <Link to="/" onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 border-b border-primary-foreground/15 px-3 py-4 text-xs uppercase tracking-[0.15em]">Home<ChevronRight className="h-4 w-4 shrink-0" /></Link>
-            <div className="border-b border-primary-foreground/15 px-3 py-4">
-              <Link to="/shop" onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 text-xs uppercase tracking-[0.15em]">Shop<ChevronRight className="h-4 w-4 shrink-0" /></Link>
-
+            <div className="border-y border-primary-foreground/20 bg-gold text-primary-foreground">
+              <div className="flex items-center justify-between px-4 py-3">
+                <Link to="/shop" onClick={() => setOpen(false)} className="flex-1 py-1 text-sm font-semibold uppercase tracking-[0.15em]">Shop</Link>
+                <button type="button" aria-label={shopExpanded ? "Collapse shop categories" : "Expand shop categories"} aria-expanded={shopExpanded} onClick={() => setShopExpanded((expanded) => !expanded)} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-primary-foreground/10">
+                  <ChevronDown className={`h-5 w-5 transition-transform ${shopExpanded ? "rotate-180" : ""}`} />
+                </button>
+              </div>
+              {shopExpanded && <div role="group" aria-label="Shop categories" className="border-t border-primary-foreground/20 px-3">
+                {SHOP_CATEGORIES.map((item) => <Link key={item.key} to="/shop" search={{ category: item.key }} onClick={() => setOpen(false)} className="flex min-h-16 items-center justify-between border-b border-primary-foreground/20 px-3 text-sm font-semibold uppercase tracking-[0.12em] last:border-b-0">{item.label}<ChevronRight className="h-5 w-5 shrink-0" /></Link>)}
+              </div>}
             </div>
             {[
               { to: "/bridal", label: "Bridal Bouquets / Bridesmaid", featured: true },

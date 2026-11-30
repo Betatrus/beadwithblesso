@@ -188,7 +188,7 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
   }
 
   const shell = "mx-auto w-full max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8";
-  if (busy && !overview) return <main className={shell}><p className="text-muted-foreground" role="status">Checking private atelier accessâ€¦</p></main>;
+  if (busy && !overview) return <main className={shell}><p className="text-muted-foreground" role="status">Checking private atelier access…</p></main>;
 
   if (!signedIn || !overview) {
     return (
@@ -207,7 +207,7 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
             <form className="mt-7 space-y-5" onSubmit={signIn}>
               <label className="block space-y-2 text-sm font-medium">Staff email<Input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
               <label className="block space-y-2 text-sm font-medium">Password<Input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-              <Button className="w-full" type="submit" disabled={busy}>{busy ? "Signing inâ€¦" : "Sign in"}</Button>
+              <Button className="w-full" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
             </form>
           )}
         </section>
@@ -262,7 +262,7 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
         {overview.canViewFinances?<div className="mt-5 border border-gold/50 p-5"><h3 className="text-xl text-primary">Financial overview</h3><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{overview.finance?.map((entry)=><div key={entry.currency}><p className="text-sm text-muted-foreground">{entry.currency} · {entry.order_count} orders</p><p className="mt-1 text-lg font-semibold">{Number(entry.gross_total).toLocaleString(undefined,{maximumFractionDigits:2})} gross</p></div>)}</div></div>:<p className="mt-4 text-sm text-muted-foreground">Revenue, transaction totals and financial exports are restricted to Super Admin and Technical Officer.</p>}
       </section>
       <div className="mt-12 grid gap-10 lg:grid-cols-2">
-        <section aria-labelledby="leads-title"><h2 id="leads-title" className="text-2xl text-primary">Custom inquiries</h2><div className="mt-4 space-y-3">{overview.leads.slice(0, 10).map((lead) => <article key={lead.id} className="border-b pb-3"><p className="font-medium">{lead.name}</p><p className="text-sm text-muted-foreground">{lead.email} Â· {lead.status}</p></article>)}{overview.leads.length === 0 && <p className="text-sm text-muted-foreground">No inquiries yet.</p>}</div></section>
+        <section aria-labelledby="leads-title"><h2 id="leads-title" className="text-2xl text-primary">Custom inquiries</h2><div className="mt-4 space-y-3">{overview.leads.slice(0, 10).map((lead) => <article key={lead.id} className="border-b pb-3"><p className="font-medium">{lead.name}</p><p className="text-sm text-muted-foreground">{lead.email} · {lead.status}</p></article>)}{overview.leads.length === 0 && <p className="text-sm text-muted-foreground">No inquiries yet.</p>}</div></section>
         <section id="marketing" aria-labelledby="articles-title"><h2 id="articles-title" className="text-2xl text-primary">Marketing · Blog</h2><div className="mt-4 space-y-3">{overview.articles.slice(0, 10).map((article) => <article key={article.id} className="flex justify-between gap-3 border-b pb-3"><span className="font-medium">{article.title}</span><span className="text-sm text-muted-foreground">{article.published ? "Published" : "Draft"}</span></article>)}{overview.articles.length === 0 && <p className="text-sm text-muted-foreground">No articles yet.</p>}</div></section>
       </div>
       <p className="mt-12 border-t pt-5 text-xs text-muted-foreground">Private records are loaded and changed through authenticated server functions with staff role checks.</p>
