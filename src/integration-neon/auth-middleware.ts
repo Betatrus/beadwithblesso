@@ -1,9 +1,17 @@
 ﻿import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient, SupabaseAuthAdapter } from "@neondatabase/neon-js";
+import { neon } from "./client";
 import type { Database } from "./types";
 
-export const requireNeonAuth = createMiddleware({ type: "function" }).server(async ({ next }) => {
+export const requireNeonAuth = createMiddleware({ type: "function" })
+  .client(async ({ next }) => {
+    const { data, error } = await neon.auth.getSession();
+    const token = error ? undefined : data.session?.access_token;
+    if (!token) throw new Error("Unauthorized");
+    return next({ headers: { Authorization: `Bearer ${token}` } });
+  })
+  .server(async ({ next }) => {
   const authUrl = process.env.NEON_AUTH_BASE_URL;
   const dataApiUrl = process.env.NEON_DATA_API_URL;
   if (!authUrl || !dataApiUrl) throw new Error("Neon Auth and Data API are not configured for this environment.");
