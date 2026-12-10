@@ -13,7 +13,7 @@ import { parseShippingCsv, SHIPPING_CSV_TEMPLATE, type ShippingCsvRow } from "@/
 
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
-  head: () => pageHead("Private Atelier Access", "Private BEADWITHBLESSO staff and administration access.", true),
+  head: () => pageHead("Beadwithblesso Management", "Secure BEADWITHBLESSO staff and administration access.", true),
   component: AdminPage,
 });
 
@@ -265,6 +265,7 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
     new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount)
   ).join(" · ") || "—";
   const lowStock = overview.products.flatMap((product) => product.product_variants).filter((variant) => variant.fulfillment_model === "inventory" && variant.stock_quantity <= 3).length;
+  const allPendingOrders = overview.orders.filter((order) => order.status === "pending").length;
 
   return (
     <main id="admin-dashboard" className={shell}>
@@ -273,7 +274,7 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
           <Button type="button" variant="outline" size="icon" aria-label="Open administration menu" onClick={() => setAdminMenuOpen(true)}><Menu className="h-5 w-5" /></Button>
           <div><span className="eyebrow">Private atelier · {overview.role === "technical_officer" ? "Technical Staff" : overview.role === "super_admin" ? "Super Admin" : "Support Staff"}</span><h1 className="mt-2 text-3xl text-primary sm:text-5xl">{({dashboard:"Dashboard",products:"Products & Inventory",orders:"Orders",customers:"Customers",reports:"Analytics & Reports",marketing:"Marketing & Blog",teams:"Staff & Roles",settings:"Settings"})[activePage]}</h1><p className="mt-2 text-sm text-muted-foreground">Signed in as {email}</p></div>
         </div>
-        <div className="flex items-center gap-2"><div className="relative"><Button type="button" variant="outline" size="icon" aria-label={`Notifications: ${pendingOrders} pending orders and ${lowStock} low-stock variants`} onClick={() => setNotificationsOpen((open) => !open)}><span className="relative"><Bell className="h-5 w-5" />{pendingOrders + lowStock > 0 && <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] text-white">{Math.min(pendingOrders + lowStock,99)}</span>}</span></Button>{notificationsOpen && <div className="absolute right-0 z-50 mt-2 w-[min(20rem,85vw)] rounded-lg border border-border bg-card p-4 shadow-xl"><div className="flex items-center justify-between"><h2 className="font-semibold text-primary">Notifications</h2><button type="button" className="text-xs text-muted-foreground underline" onClick={() => setNotificationsOpen(false)}>Close</button></div><div className="mt-3 space-y-3 text-sm">{pendingOrders > 0 ? <button type="button" className="block w-full text-left" onClick={() => {setActivePage("orders");setNotificationsOpen(false);}}><span className="font-medium">{pendingOrders} pending orders</span><span className="block text-muted-foreground">Orders awaiting review and processing.</span></button> : <p className="text-muted-foreground">No pending orders.</p>}{lowStock > 0 ? <button type="button" className="block w-full text-left" onClick={() => {setActivePage("products");setNotificationsOpen(false);}}><span className="font-medium">{lowStock} low-stock variants</span><span className="block text-muted-foreground">Review inventory levels.</span></button> : <p className="text-muted-foreground">No low-stock alerts.</p>}</div></div>}</div><Button variant="outline" onClick={signOut}>Sign out</Button></div>
+        <div className="flex items-center gap-2"><div className="relative"><Button type="button" variant="outline" size="icon" aria-label={`Notifications: ${allPendingOrders} pending orders and ${lowStock} low-stock variants`} onClick={() => setNotificationsOpen((open) => !open)}><span className="relative"><Bell className="h-5 w-5" />{allPendingOrders + lowStock > 0 && <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] text-white">{Math.min(allPendingOrders + lowStock,99)}</span>}</span></Button>{notificationsOpen && <div className="absolute right-0 z-50 mt-2 w-[min(20rem,85vw)] rounded-lg border border-border bg-card p-4 shadow-xl"><div className="flex items-center justify-between"><h2 className="font-semibold text-primary">Notifications</h2><button type="button" className="text-xs text-muted-foreground underline" onClick={() => setNotificationsOpen(false)}>Close</button></div><div className="mt-3 space-y-3 text-sm">{allPendingOrders > 0 ? <button type="button" className="block w-full text-left" onClick={() => {setActivePage("orders");setNotificationsOpen(false);}}><span className="font-medium">{allPendingOrders} pending orders</span><span className="block text-muted-foreground">Orders awaiting review and processing.</span></button> : <p className="text-muted-foreground">No pending orders.</p>}{lowStock > 0 ? <button type="button" className="block w-full text-left" onClick={() => {setActivePage("products");setNotificationsOpen(false);}}><span className="font-medium">{lowStock} low-stock variants</span><span className="block text-muted-foreground">Review inventory levels.</span></button> : <p className="text-muted-foreground">No low-stock alerts.</p>}</div></div>}</div><Button variant="outline" onClick={signOut}>Sign out</Button></div>
       </div>
       <Sheet open={adminMenuOpen} onOpenChange={setAdminMenuOpen}>
         <SheetContent side="left" className="w-[82vw] max-w-sm overflow-y-auto bg-background p-6">
@@ -309,7 +310,6 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
             ["Completed orders", completedOrders.toLocaleString()]
           ].map(([label, value]) => <article key={label} className="rounded-lg border border-border bg-card p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-3 text-2xl font-semibold text-primary sm:text-3xl">{value}</p><p className="mt-2 text-xs text-muted-foreground">{metricsPeriod === "today" ? "Today" : metricsPeriod === "7days" ? "Past 7 days" : "This month"}</p></article>)}
         </div>
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"><span>{overview.products.length} products</span><span>{processingOrders} processing orders</span><span>{lowStock} low-stock variants</span></div>
       </section>}
 
 
