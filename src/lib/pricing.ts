@@ -76,7 +76,7 @@ export function shippingOptions(rates: ShippingRate[], country: string, weightKg
   const carriers=[...new Set(matching.map(rate=>rate.carrier))];
   return carriers.flatMap(carrier=>{
     const choices=matching.filter(rate=>rate.carrier===carrier).sort((a,b)=>Number(a.max_weight_kg)-Number(b.max_weight_kg));
-    const selected=choices.find(rate=>Number(rate.max_weight_kg)>=weightKg)||choices.at(-1);
+    const selected=choices.find(rate=>Number(rate.max_weight_kg)>=weightKg);
     return selected?[{carrier,amount:priceIn(selected,currency,code),max_weight_kg:Number(selected.max_weight_kg),transit_days_min:selected.transit_days_min??null,transit_days_max:selected.transit_days_max??null}]:[];
   }).sort((a,b)=>a.amount-b.amount||(a.transit_days_max??999)-(b.transit_days_max??999));
 }
