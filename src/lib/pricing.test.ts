@@ -16,6 +16,7 @@ describe("fixed market rules", () => {
     expect(fixedPrice(countryPrices, "USD", "US")).toBe(125);
     expect(fixedPrice(countryPrices, "CAD", "CA")).toBe(140);
     expect(fixedPrice(countryPrices, "AUD", "AU")).toBe(160);
+    expect(fixedPrice(countryPrices, "USD", "AU")).toBe(80);
   });
   it("offers made-to-order when inventory reaches zero", () => {
     expect(madeToOrder({ fulfillment: "ready" }, { fulfillment_model: "inventory", stock_quantity: 0 })).toBe(true);
