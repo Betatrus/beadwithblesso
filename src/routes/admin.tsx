@@ -252,7 +252,7 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
       return itemSum + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
     }, 0);
   }, 0);
-  const revenueByCurrency = metricsOrders.filter((order) => ["processing", "completed"].includes(order.status) && typeof order.total === "number")
+  const revenueByCurrency = metricsOrders.filter((order) => ["processing", "completed"].includes(order.status) && order.total != null && Number.isFinite(Number(order.total)))
     .reduce((totals, order) => {
       const currency = String(order.currency || "USD");
       totals[currency] = (totals[currency] || 0) + Number(order.total || 0);
