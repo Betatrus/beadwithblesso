@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { Menu } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { ProductEditor } from "@/components/admin/ProductEditor";
 import { Input } from "@/components/ui/input";
 import { pageHead } from "@/lib/seo";
@@ -39,6 +41,8 @@ function AdminPage() {
   const [staffAccountRole, setStaffAccountRole] = useState<"support_staff" | "technical_officer">("support_staff");
   const [rateCarrier, setRateCarrier] = useState<"GUO" | "DHL">("GUO");
   const [rateCsvPreview, setRateCsvPreview] = useState<ShippingCsvRow[]>([]);
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const [metricsPeriod, setMetricsPeriod] = useState<"today" | "7days" | "month">("7days");
 
   async function loadOverview() {
     setBusy(true);
@@ -230,24 +234,82 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
     );
   }
 
-  const pendingOrders = overview.orders.filter((order) => order.status === "pending").length;
-  const processingOrders = overview.orders.filter((order) => order.status === "processing").length;
+  const now = new Date();
+  const metricsOrders = overview.orders.filter((order) => {
+    const created = new Date(order.created_at);
+    if (Number.isNaN(created.getTime())) return false;
+    if (metricsPeriod === "today") return created.toDateString() === now.toDateString();
+    if (metricsPeriod === "7days") return created >= new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+    return created.getFullYear() === now.getFullYear() && created.getMonth() === now.getMonth();
+  });
+  const pendingOrders = metricsOrders.filter((order) => order.status === "pending").length;
+  const processingOrders = metricsOrders.filter((order) => order.status === "processing").length;
+  const completedOrders = metricsOrders.filter((order) => order.status === "completed").length;
+  const unitsSold = metricsOrders.reduce((sum, order) => {
+    const items = Array.isArray(order.items) ? order.items as Array<Record<string, unknown>> : [];
+    return sum + items.reduce((itemSum, item) => {
+      const quantity = Number(item.quantity ?? item.qty ?? 1);
+      return itemSum + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
+    }, 0);
+  }, 0);
+  const revenueByCurrency = metricsOrders.filter((order) => ["processing", "completed"].includes(order.status) && typeof order.total === "number")
+    .reduce((totals, order) => {
+      const currency = String(order.currency || "USD");
+      totals[currency] = (totals[currency] || 0) + Number(order.total || 0);
+      return totals;
+    }, {} as Record<string, number>);
+  const revenueText = Object.entries(revenueByCurrency).map(([currency, amount]) =>
+    new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount)
+  ).join(" · ") || "—";
   const lowStock = overview.products.flatMap((product) => product.product_variants).filter((variant) => variant.fulfillment_model === "inventory" && variant.stock_quantity <= 3).length;
 
   return (
-    <main className={shell}>
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-6 sm:gap-5 sm:pb-7">
-        <div><span className="eyebrow">Private atelier · {overview.role === "technical_officer" ? "Technical Staff" : overview.role === "super_admin" ? "Super Admin" : "Support Staff"}</span><h1 className="mt-2 text-3xl text-primary sm:text-5xl">Management</h1><p className="mt-2 text-sm text-muted-foreground">Signed in as {email}</p></div>
+    <main id="admin-dashboard" className={shell}>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-6 sm:gap-5 sm:pb-7">
+        <div className="flex items-center gap-3">
+          <Button type="button" variant="outline" size="icon" aria-label="Open administration menu" onClick={() => setAdminMenuOpen(true)}><Menu className="h-5 w-5" /></Button>
+          <div><span className="eyebrow">Private atelier · {overview.role === "technical_officer" ? "Technical Staff" : overview.role === "super_admin" ? "Super Admin" : "Support Staff"}</span><h1 className="mt-2 text-3xl text-primary sm:text-5xl">Dashboard</h1><p className="mt-2 text-sm text-muted-foreground">Signed in as {email}</p></div>
+        </div>
         <Button variant="outline" onClick={signOut}>Sign out</Button>
       </div>
+      <Sheet open={adminMenuOpen} onOpenChange={setAdminMenuOpen}>
+        <SheetContent side="left" className="w-[82vw] max-w-sm overflow-y-auto bg-background p-6">
+          <SheetTitle className="text-2xl text-primary">Atelier management</SheetTitle>
+          <SheetDescription>Navigate the private administration workspace.</SheetDescription>
+          <nav className="mt-7 flex flex-col" aria-label="Administration menu">
+            {[
+              ["admin-dashboard", "Dashboard"], ["inventory-title", "Products & Inventory"],
+              ["orders", "Orders"], ["customers", "Customers"], ["reports", "Analytics & Reports"],
+              ["marketing", "Marketing & Blog"], ...(overview.canManageStaff ? [["teams", "Staff & Roles"]] : []),
+              ["settings", "Settings"]
+            ].map(([id, label]) => <a key={id} href={"#"+id} onClick={() => setAdminMenuOpen(false)} className="border-b border-border px-2 py-4 text-sm font-medium text-foreground hover:text-primary">{label}</a>)}
+          </nav>
+        </SheetContent>
+      </Sheet>
       {error && <p className="mt-5 rounded-sm border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
       {notice && <p className="mt-5 rounded-sm border border-primary/30 bg-primary/5 p-3 text-sm text-primary" role="status">{notice}</p>}
 
-      <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Atelier summary">
-        {[["Products", overview.products.length], ["Pending orders", pendingOrders], ["Processing", processingOrders], ["Low stock variants", lowStock]].map(([label, value]) => <div key={label} className="border border-border p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-3xl font-semibold text-primary">{value}</p></div>)}
+      <section className="mt-8" aria-label="Business performance metrics">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="text-2xl text-primary">Performance overview</h2><p className="mt-1 text-sm text-muted-foreground">Track sales and order activity for the selected period.</p></div>
+          <label className="flex items-center gap-2 text-sm font-medium">Period
+            <select aria-label="Metrics date range" value={metricsPeriod} onChange={(event) => setMetricsPeriod(event.target.value as "today" | "7days" | "month")} className="h-10 rounded-md border border-input bg-background px-3">
+              <option value="today">Today</option><option value="7days">Past 7 days</option><option value="month">This month</option>
+            </select>
+          </label>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            ["Revenue", overview.canViewFinances ? revenueText : "Restricted"],
+            ["Units sold", overview.canViewFinances ? unitsSold.toLocaleString() : "Restricted"],
+            ["Pending orders", pendingOrders.toLocaleString()],
+            ["Completed orders", completedOrders.toLocaleString()]
+          ].map(([label, value]) => <article key={label} className="rounded-lg border border-border bg-card p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-3 text-2xl font-semibold text-primary sm:text-3xl">{value}</p><p className="mt-2 text-xs text-muted-foreground">{metricsPeriod === "today" ? "Today" : metricsPeriod === "7days" ? "Past 7 days" : "This month"}</p></article>)}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"><span>{overview.products.length} products</span><span>{processingOrders} processing orders</span><span>{lowStock} low-stock variants</span></div>
       </section>
 
-      <nav className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="Admin dashboard sections">{[["admin-dashboard","Dashboard","Overview and activity"],["inventory-title","Products","Register and edit products"],["inventory-title","Inventory","Stock and fulfilment"],["orders","Orders","Review and process orders"],["customers","Customers","Customer records"],["reports","Analytics & reports","Sales and performance"],["marketing","Marketing & blog","Content and campaigns"],["teams","Staff & roles","Team access management"],["settings","Settings","Atelier configuration"]].map(([id,label,description])=><a key={label} href={"#"+id} className="group rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-muted/40"><span className="block font-semibold text-primary">{label}</span><span className="mt-1 block text-xs text-muted-foreground">{description}</span></a>)}</nav>
+
       <ProductEditor products={overview.products} onSaved={loadOverview} />
       <section id="orders" className="mt-12" aria-labelledby="orders-title">
         <h2 id="orders-title" className="text-2xl text-primary sm:text-3xl">Orders</h2>
