@@ -23,4 +23,12 @@ function RootDocument() {
   );
 }
 
-export const Route = createRootRoute({ component: RootDocument });
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#FAF8F5" },
+    ],
+  }),
+  component: RootDocument,
+});
