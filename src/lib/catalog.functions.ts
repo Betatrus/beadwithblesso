@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import type { Database } from "@/integration-neon/types";
 import { neon } from "@/integration-neon/client";
+import { currencyForCountry } from "./pricing";
 
 export type Variant = Database["public"]["Tables"]["product_variants"]["Row"];
 export type Product = Database["public"]["Tables"]["products"]["Row"] & { variants: Variant[] };
@@ -13,7 +14,7 @@ function applyProductDiscount(product: Product): Product {
   for (const [currency, raw] of Object.entries(prices)) {
     if (typeof raw !== "number" || raw <= 0) continue;
     if (product.discount_type === "percent") prices[currency] = Math.max(0.01, raw * (1 - Number(product.discount_value) / 100));
-    else if (currency === product.discount_currency || (product.discount_currency === "USD" && currency === "GLOBAL_USD")) prices[currency] = Math.max(0.01, raw - Number(product.discount_value));
+    else if (currency === product.discount_currency || (product.discount_currency === "USD" && currency === "GLOBAL_USD") || (/^[A-Z]{2}$/.test(currency) && currencyForCountry(currency) === product.discount_currency)) prices[currency] = Math.max(0.01, raw - Number(product.discount_value));
   }
   return { ...product, fixed_prices: prices as Product["fixed_prices"] };
 }
