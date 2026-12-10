@@ -35,7 +35,7 @@ export function fixedPrice(p: PriceFields, currency: Currency, country = "US"): 
   const key = marketKey(currency, country);
   const prices = p.fixed_prices && typeof p.fixed_prices === "object" ? p.fixed_prices as Record<string, unknown> : {};
   const countryPrice = prices[country.toUpperCase()];
-  if (typeof countryPrice === "number" && Number.isFinite(countryPrice) && countryPrice > 0) return countryPrice;
+  if (currency === currencyForCountry(country) && typeof countryPrice === "number" && Number.isFinite(countryPrice) && countryPrice > 0) return countryPrice;
   const stored = prices[key];
   if (typeof stored === "number" && Number.isFinite(stored) && stored > 0) return stored;
   if (["NGN", "GBP", "EUR", "USD"].includes(key)) {
