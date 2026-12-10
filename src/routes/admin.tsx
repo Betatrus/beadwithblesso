@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Menu } from "lucide-react";
+import { Bell, Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { ProductEditor } from "@/components/admin/ProductEditor";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,8 @@ function AdminPage() {
   const [rateCarrier, setRateCarrier] = useState<"GUO" | "DHL">("GUO");
   const [rateCsvPreview, setRateCsvPreview] = useState<ShippingCsvRow[]>([]);
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const [activePage, setActivePage] = useState<"dashboard" | "products" | "orders" | "customers" | "reports" | "marketing" | "teams" | "settings">("dashboard");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [metricsPeriod, setMetricsPeriod] = useState<"today" | "7days" | "month">("7days");
 
   async function loadOverview() {
@@ -214,7 +216,8 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
       <main className={`${shell} flex min-h-[70vh] items-center justify-center`}>
         <section className="w-full max-w-md border border-border bg-card p-7 shadow-sm sm:p-9" aria-labelledby="admin-title">
           <span className="eyebrow">Private access</span>
-          <h1 id="admin-title" className="mt-3 text-4xl text-primary">Atelier sign in</h1>
+          <h1 id="admin-title" className="mt-3 text-3xl text-primary sm:text-4xl">Beadwithblesso Management</h1>
+          <p className="mt-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">Secure staff access</p>
           <p className="mt-3 text-sm text-muted-foreground">For authorized BEADWITHBLESSO administrators and staff.</p>
           {error && <p className="mt-5 rounded-sm border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
           {signedIn ? (
@@ -268,28 +271,28 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-6 sm:gap-5 sm:pb-7">
         <div className="flex items-center gap-3">
           <Button type="button" variant="outline" size="icon" aria-label="Open administration menu" onClick={() => setAdminMenuOpen(true)}><Menu className="h-5 w-5" /></Button>
-          <div><span className="eyebrow">Private atelier · {overview.role === "technical_officer" ? "Technical Staff" : overview.role === "super_admin" ? "Super Admin" : "Support Staff"}</span><h1 className="mt-2 text-3xl text-primary sm:text-5xl">Dashboard</h1><p className="mt-2 text-sm text-muted-foreground">Signed in as {email}</p></div>
+          <div><span className="eyebrow">Private atelier · {overview.role === "technical_officer" ? "Technical Staff" : overview.role === "super_admin" ? "Super Admin" : "Support Staff"}</span><h1 className="mt-2 text-3xl text-primary sm:text-5xl">{({dashboard:"Dashboard",products:"Products & Inventory",orders:"Orders",customers:"Customers",reports:"Analytics & Reports",marketing:"Marketing & Blog",teams:"Staff & Roles",settings:"Settings"})[activePage]}</h1><p className="mt-2 text-sm text-muted-foreground">Signed in as {email}</p></div>
         </div>
-        <Button variant="outline" onClick={signOut}>Sign out</Button>
+        <div className="flex items-center gap-2"><div className="relative"><Button type="button" variant="outline" size="icon" aria-label={`Notifications: ${pendingOrders} pending orders and ${lowStock} low-stock variants`} onClick={() => setNotificationsOpen((open) => !open)}><span className="relative"><Bell className="h-5 w-5" />{pendingOrders + lowStock > 0 && <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] text-white">{Math.min(pendingOrders + lowStock,99)}</span>}</span></Button>{notificationsOpen && <div className="absolute right-0 z-50 mt-2 w-[min(20rem,85vw)] rounded-lg border border-border bg-card p-4 shadow-xl"><div className="flex items-center justify-between"><h2 className="font-semibold text-primary">Notifications</h2><button type="button" className="text-xs text-muted-foreground underline" onClick={() => setNotificationsOpen(false)}>Close</button></div><div className="mt-3 space-y-3 text-sm">{pendingOrders > 0 ? <button type="button" className="block w-full text-left" onClick={() => {setActivePage("orders");setNotificationsOpen(false);}}><span className="font-medium">{pendingOrders} pending orders</span><span className="block text-muted-foreground">Orders awaiting review and processing.</span></button> : <p className="text-muted-foreground">No pending orders.</p>}{lowStock > 0 ? <button type="button" className="block w-full text-left" onClick={() => {setActivePage("products");setNotificationsOpen(false);}}><span className="font-medium">{lowStock} low-stock variants</span><span className="block text-muted-foreground">Review inventory levels.</span></button> : <p className="text-muted-foreground">No low-stock alerts.</p>}</div></div>}</div><Button variant="outline" onClick={signOut}>Sign out</Button></div>
       </div>
       <Sheet open={adminMenuOpen} onOpenChange={setAdminMenuOpen}>
         <SheetContent side="left" className="w-[82vw] max-w-sm overflow-y-auto bg-background p-6">
-          <SheetTitle className="text-2xl text-primary">Atelier management</SheetTitle>
+          <SheetTitle className="text-2xl text-primary">Beadwithblesso Management</SheetTitle>
           <SheetDescription>Navigate the private administration workspace.</SheetDescription>
           <nav className="mt-7 flex flex-col" aria-label="Administration menu">
             {[
-              ["admin-dashboard", "Dashboard"], ["inventory-title", "Products & Inventory"],
+              ["dashboard", "Dashboard"], ["products", "Products & Inventory"],
               ["orders", "Orders"], ["customers", "Customers"], ["reports", "Analytics & Reports"],
               ["marketing", "Marketing & Blog"], ...(overview.canManageStaff ? [["teams", "Staff & Roles"]] : []),
               ["settings", "Settings"]
-            ].map(([id, label]) => <a key={id} href={"#"+id} onClick={() => setAdminMenuOpen(false)} className="border-b border-border px-2 py-4 text-sm font-medium text-foreground hover:text-primary">{label}</a>)}
+            ].map(([id, label]) => <button key={id} type="button" aria-current={activePage === id ? "page" : undefined} onClick={() => { setActivePage(id as typeof activePage); setAdminMenuOpen(false); setNotificationsOpen(false); window.scrollTo({top:0,behavior:"smooth"}); }} className={`border-b border-border px-2 py-4 text-left text-sm font-medium transition-colors hover:text-primary ${activePage === id ? "bg-muted text-primary" : "text-foreground"}`}>{label}</button>)}
           </nav>
         </SheetContent>
       </Sheet>
       {error && <p className="mt-5 rounded-sm border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
       {notice && <p className="mt-5 rounded-sm border border-primary/30 bg-primary/5 p-3 text-sm text-primary" role="status">{notice}</p>}
 
-      <section className="mt-8" aria-label="Business performance metrics">
+      {activePage === "dashboard" && <section className="mt-8" aria-label="Business performance metrics">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-2xl text-primary">Performance overview</h2><p className="mt-1 text-sm text-muted-foreground">Track sales and order activity for the selected period.</p></div>
           <label className="flex items-center gap-2 text-sm font-medium">Period
@@ -307,18 +310,18 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
           ].map(([label, value]) => <article key={label} className="rounded-lg border border-border bg-card p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-3 text-2xl font-semibold text-primary sm:text-3xl">{value}</p><p className="mt-2 text-xs text-muted-foreground">{metricsPeriod === "today" ? "Today" : metricsPeriod === "7days" ? "Past 7 days" : "This month"}</p></article>)}
         </div>
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"><span>{overview.products.length} products</span><span>{processingOrders} processing orders</span><span>{lowStock} low-stock variants</span></div>
-      </section>
+      </section>}
 
 
-      <ProductEditor products={overview.products} onSaved={loadOverview} />
-      <section id="orders" className="mt-12" aria-labelledby="orders-title">
+      {activePage === "products" && <ProductEditor products={overview.products} onSaved={loadOverview} />}
+      {activePage === "orders" && <section id="orders" className="mt-8" aria-labelledby="orders-title">
         <h2 id="orders-title" className="text-2xl text-primary sm:text-3xl">Orders</h2>
         <div className="mt-5 space-y-3 md:hidden">{overview.orders.slice(0,20).map(order=><article key={order.id} className="space-y-3 rounded-lg border border-border bg-card p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-medium">{order.customer_name||order.customer_email||"Guest order"}</p><p className="mt-1 text-sm capitalize text-muted-foreground">{order.status} · {new Date(order.created_at).toLocaleDateString()}</p></div><span className="shrink-0 font-mono text-xs text-muted-foreground"># {order.id.slice(0,8)}</span></div>{order.status==="pending"&&<Button className="w-full" type="button" variant="outline" disabled={saving===order.id} onClick={()=>void updateOrder(order.id,"view")}>Open & process</Button>}{order.status==="processing"&&<Button className="w-full" type="button" variant="outline" disabled={saving===order.id} onClick={()=>void updateOrder(order.id,"complete")}>Mark completed</Button>}</article>)}</div>
         <div className="mt-5 hidden overflow-x-auto rounded-lg border border-border md:block"><table className="w-full min-w-[700px] text-left text-sm"><thead className="border-b bg-muted/30"><tr>{["Order","Customer","Status","Date","Action"].map(label=><th key={label} className="p-3 font-medium">{label}</th>)}</tr></thead><tbody>{overview.orders.slice(0,20).map(order=><tr key={order.id} className="border-b last:border-0"><td className="p-3 font-mono"># {order.id.slice(0,8)}</td><td className="p-3">{order.customer_name||order.customer_email||"Guest order"}</td><td className="p-3 capitalize">{order.status}</td><td className="p-3">{new Date(order.created_at).toLocaleDateString()}</td><td className="p-3">{order.status==="pending"?<Button size="sm" variant="outline" disabled={saving===order.id} onClick={()=>void updateOrder(order.id,"view")}>Open & process</Button>:order.status==="processing"?<Button size="sm" variant="outline" disabled={saving===order.id} onClick={()=>void updateOrder(order.id,"complete")}>Mark completed</Button>:<span className="text-muted-foreground">—</span>}</td></tr>)}</tbody></table></div>
         {overview.orders.length===0&&<p className="mt-5 border-y py-6 text-sm text-muted-foreground">No orders yet.</p>}
-      </section>
+      </section>}
 
-      {overview.canManageStaff && <section id="teams" className="mt-12" aria-labelledby="teams-title">
+      {activePage === "teams" && overview.canManageStaff && <section id="teams" className="mt-12" aria-labelledby="teams-title">
         <h2 id="teams-title" className="text-3xl text-primary">Teams</h2>
         <p className="mt-1 text-sm text-muted-foreground">{overview.canAssignRoles ? "Manage team roles and optional data export access. Use the Neon Auth user ID for existing accounts." : "Manage support staff export access. Role grants and removals are restricted to the Super Admin."}</p>
         <div className="mt-5 space-y-3">
@@ -349,25 +352,25 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
           </form>
         </>}
       </section>}
-      <section id="settings" className="mt-12" aria-labelledby="settings-title"><h2 id="settings-title" className="text-3xl text-primary">Settings</h2>
+      {activePage === "settings" && <section id="settings" className="mt-8" aria-labelledby="settings-title"><h2 id="settings-title" className="text-3xl text-primary">Settings</h2>
         <form className="mt-5 max-w-xl space-y-3 border border-border p-5" onSubmit={changePassword}><h3 className="text-xl">Change your password</h3><p className="text-sm text-muted-foreground">Available to all admin roles.</p><label className="block text-sm">Current password<Input type="password" autoComplete="current-password" required value={oldPassword} onChange={event=>setOldPassword(event.target.value)} /></label><label className="block text-sm">New password<Input type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={event=>setNewPassword(event.target.value)} /></label><label className="block text-sm">Confirm new password<Input type="password" minLength={8} autoComplete="new-password" required value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)} /></label><Button disabled={saving==="password"}>{saving==="password"?"Saving…":"Update password"}</Button></form>
         <div className="mt-10"><h3 className="text-2xl text-primary">Logistics rates</h3><p className="mt-1 text-sm text-muted-foreground">Enter rates manually, or import a partner CSV. Each row is one destination and weight bracket; a range such as 1-1.5 kg is saved as a 1.5 kg maximum.</p><div className="mt-4 rounded-lg border border-border bg-card p-4 sm:p-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><h4 className="font-medium">Upload a rates CSV</h4><p className="mt-1 text-sm text-muted-foreground">Required columns: destination country, weight (kg), and price. Carrier and delivery days are optional.</p></div><Button type="button" variant="outline" onClick={downloadShippingTemplate}>Download CSV template</Button></div><div className="mt-4 grid gap-3 sm:grid-cols-[12rem_1fr]"><label className="text-sm">Default partner<select className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3" value={rateCarrier} onChange={event=>setRateCarrier(event.target.value as "GUO"|"DHL")}><option value="GUO">GUO</option><option value="DHL">DHL</option></select></label><label className="text-sm">Choose CSV file<input className="mt-1 block w-full rounded-md border border-input bg-background p-2 text-sm" type="file" accept=".csv,text/csv" onChange={event=>previewShippingCsv(event.target.files?.[0])}/></label></div>{rateCsvPreview.length>0&&<div className="mt-4 space-y-3" role="status"><p className="text-sm font-medium">{rateCsvPreview.filter(row=>row.rate).length} of {rateCsvPreview.length} rows are ready to import{rateCsvPreview.some(row=>row.error)?". Fix the listed rows and upload the corrected file":"."}</p>{rateCsvPreview.some(row=>row.error)&&<ul className="max-h-40 space-y-1 overflow-y-auto rounded border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{rateCsvPreview.filter(row=>row.error).map(row=><li key={row.line}>Row {row.line}: {row.error}</li>)}</ul>}{!rateCsvPreview.some(row=>row.error)&&<div className="overflow-x-auto rounded border"><table className="w-full min-w-[520px] text-left text-sm"><thead className="bg-muted/40"><tr>{["Partner","Country","Maximum weight","Price","Delivery"].map(label=><th key={label} className="p-2">{label}</th>)}</tr></thead><tbody>{rateCsvPreview.map(row=><tr key={row.line} className="border-t"><td className="p-2">{row.rate?.carrier}</td><td className="p-2">{row.rate?.destination_country}</td><td className="p-2">{row.rate?.max_weight_kg} kg</td><td className="p-2">{Object.entries(row.rate?.fixed_prices||{}).map(([currency,amount])=>currency+" "+amount)}</td><td className="p-2">{row.rate?.transit_days_min}–{row.rate?.transit_days_max} days</td></tr>)}</tbody></table></div>}{!rateCsvPreview.some(row=>row.error)&&<Button type="button" disabled={saving==="rate-import"} onClick={()=>void saveImportedRates()}>{saving==="rate-import"?"Importing…":"Import "+rateCsvPreview.length+" rates"}</Button>}</div>}</div><h4 className="mt-6 font-medium">Or enter one rate manually</h4><form className="mt-4 grid gap-3 border border-border p-5 sm:grid-cols-2 lg:grid-cols-4" onSubmit={addShippingRate}>
           <label className="text-sm">Shipping partner<select name="carrier" className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3"><option value="GUO">GUO</option><option value="DHL">DHL</option></select></label><label className="text-sm">Destination country<select name="destination_country" required className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3"><option value="">Choose country</option>{COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><label className="text-sm">Maximum weight (kg)<Input name="max_weight_kg" type="number" min="0.01" step="0.01" required /></label><label className="text-sm">Price in destination currency<Input name="price" type="number" min="0.01" step="0.01" required /></label><label className="text-sm">Delivery min days<Input name="transit_days_min" type="number" min="1" defaultValue="3" required /></label><label className="text-sm">Delivery max days<Input name="transit_days_max" type="number" min="1" defaultValue="7" required /></label><Button className="sm:col-span-2 lg:col-span-4" disabled={saving==="rate"}>{saving==="rate"?"Saving…":"Save logistics rate"}</Button>
         </form><div className="mt-4 space-y-2">{overview.rates.map(rate=><div key={rate.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm"><span>{rate.carrier} · {rate.zone}{rate.destination_country?" · "+rate.destination_country:" · all destinations in zone"} · up to {rate.max_weight_kg} kg</span><span>{Object.entries(rate.fixed_prices||{}).map(([currency,amount])=>currency+" "+amount).join(" · ")}</span></div>)}</div></div>
-      </section>
-      <section id="customers" className="mt-12" aria-labelledby="customers-title">
+      </section>}
+      {activePage === "customers" && <section id="customers" className="mt-12" aria-labelledby="customers-title">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 id="customers-title" className="text-2xl text-primary sm:text-3xl">Customers</h2><p className="mt-1 text-sm text-muted-foreground">Customer contact and delivery details from their latest order.</p></div>{overview.canExport && <Button variant="outline" disabled={saving === "export-customers"} onClick={() => void downloadCsv("customers")}>Export customer CSV</Button>}</div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 md:hidden">{overview.customers.map((customer,index)=><article key={customer.customer_email+index} className="min-w-0 rounded-lg border border-border bg-card p-4"><h3 className="font-medium">{[customer.customer_first_name,customer.customer_last_name].filter(Boolean).join(" ")||customer.customer_name}</h3><a className="mt-1 block break-all text-sm text-primary underline" href={`mailto:${customer.customer_email}`}>{customer.customer_email}</a><dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm"><dt className="text-muted-foreground">Phone</dt><dd className="break-all">{customer.customer_phone||"—"}</dd><dt className="text-muted-foreground">Country</dt><dd>{customer.destination_country||"—"}</dd><dt className="text-muted-foreground">Last order</dt><dd>{new Date(customer.last_order_at).toLocaleDateString()}</dd></dl></article>)}</div><div className="mt-5 hidden overflow-x-auto rounded-lg border border-border md:block"><table className="w-full min-w-[720px] text-left text-sm"><thead className="border-b bg-muted/30"><tr>{["Name", "Email", "Phone", "Country", "Last order"].map((label) => <th key={label} className="p-3 font-medium">{label}</th>)}</tr></thead><tbody>{overview.customers.map((customer,index)=><tr key={customer.customer_email+index} className="border-b last:border-0"><td className="p-3">{[customer.customer_first_name,customer.customer_last_name].filter(Boolean).join(" ")||customer.customer_name}</td><td className="p-3">{customer.customer_email}</td><td className="p-3">{customer.customer_phone}</td><td className="p-3">{customer.destination_country}</td><td className="p-3">{new Date(customer.last_order_at).toLocaleDateString()}</td></tr>)}</tbody></table>{overview.customers.length===0&&<p className="p-4 text-sm text-muted-foreground">No customers yet.</p>}</div>
-      </section>
-      <section id="reports" className="mt-12" aria-labelledby="reports-title">
+      </section>}
+      {activePage === "reports" && <section id="reports" className="mt-12" aria-labelledby="reports-title">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 id="reports-title" className="text-3xl text-primary">Reports</h2><p className="mt-1 text-sm text-muted-foreground">Operational order analytics for staff.</p></div>{overview.canExport&&<Button variant="outline" disabled={saving==="export-report"} onClick={()=>void downloadCsv("report")}>Export report CSV</Button>}</div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{overview.reportStatuses.map((entry)=><div key={entry.status} className="border border-border p-4"><p className="text-sm capitalize text-muted-foreground">{entry.status.replaceAll("_"," ")}</p><p className="mt-1 text-2xl font-semibold">{entry.count}</p></div>)}</div>
         {overview.canViewFinances?<div className="mt-5 border border-gold/50 p-5"><h3 className="text-xl text-primary">Financial overview</h3><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{overview.finance?.map((entry)=><div key={entry.currency}><p className="text-sm text-muted-foreground">{entry.currency} · {entry.order_count} orders</p><p className="mt-1 text-lg font-semibold">{Number(entry.gross_total).toLocaleString(undefined,{maximumFractionDigits:2})} gross</p></div>)}</div></div>:<p className="mt-4 text-sm text-muted-foreground">Revenue, transaction totals and financial exports are restricted to Super Admin and Technical Staff.</p>}
-      </section>
-      <div className="mt-12 grid gap-10 lg:grid-cols-2">
+      </section>}
+      {activePage === "marketing" && <div className="mt-8 grid gap-10 lg:grid-cols-2">
         <section aria-labelledby="leads-title"><h2 id="leads-title" className="text-2xl text-primary">Custom inquiries</h2><div className="mt-4 space-y-3">{overview.leads.slice(0, 10).map((lead) => <article key={lead.id} className="border-b pb-3"><p className="font-medium">{lead.name}</p><p className="text-sm text-muted-foreground">{lead.email} · {lead.status}</p></article>)}{overview.leads.length === 0 && <p className="text-sm text-muted-foreground">No inquiries yet.</p>}</div></section>
         <section id="marketing" aria-labelledby="articles-title"><h2 id="articles-title" className="text-2xl text-primary">Marketing · Blog</h2><div className="mt-4 space-y-3">{overview.articles.slice(0, 10).map((article) => <article key={article.id} className="flex justify-between gap-3 border-b pb-3"><span className="font-medium">{article.title}</span><span className="text-sm text-muted-foreground">{article.published ? "Published" : "Draft"}</span></article>)}{overview.articles.length === 0 && <p className="text-sm text-muted-foreground">No articles yet.</p>}</div></section>
-      </div>
+      </div>}
       <p className="mt-12 border-t pt-5 text-xs text-muted-foreground">Private records are loaded and changed through authenticated server functions with staff role checks.</p>
     </main>
   );
