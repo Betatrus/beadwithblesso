@@ -163,7 +163,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
   const home = path === "/";
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
+      {!path.startsWith("/admin") && <Header />}
       {!home && !path.startsWith("/admin") && <BackNav path={path} />}
       <main className="flex-1">{children}</main>
       {home && <Footer />}
