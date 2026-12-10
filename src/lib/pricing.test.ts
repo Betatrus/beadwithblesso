@@ -61,5 +61,6 @@ describe("shipping carrier", () => {
     const ghanaRate = { ...r("DHL", "africa", 2, 0, 0), destination_country: "GH", fixed_prices: { GHS: 1200 } };
     expect(shippingCost([ghanaRate], "GH", 1, "GHS")).toEqual({ carrier: "DHL", amount: 1200, transit_days_min: null, transit_days_max: null });
     expect(shippingCost([], "GH", 1, "GHS")).toBeNull();
+    expect(shippingCost([{ ...r("DHL", "international", 1, 0, 45), destination_country: "US" }], "US", 1.5, "USD")).toBeNull();
   });
 });
