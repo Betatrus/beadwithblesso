@@ -313,7 +313,7 @@ async function changePassword(event: FormEvent<HTMLFormElement>) {
       </section>}
 
 
-      {activePage === "products" && <ProductEditor products={overview.products} onSaved={loadOverview} />}
+      {activePage === "products" && <ProductEditor products={overview.products} enabledCountries={[...new Set(overview.rates.map(rate => rate.destination_country).filter((code): code is string => !!code))]} onSaved={loadOverview} />}
       {activePage === "orders" && <section id="orders" className="mt-8" aria-labelledby="orders-title">
         <h2 id="orders-title" className="text-2xl text-primary sm:text-3xl">Orders</h2>
         <div className="mt-5 space-y-3 md:hidden">{overview.orders.slice(0,20).map(order=><article key={order.id} className="space-y-3 rounded-lg border border-border bg-card p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-medium">{order.customer_name||order.customer_email||"Guest order"}</p><p className="mt-1 text-sm capitalize text-muted-foreground">{order.status} · {new Date(order.created_at).toLocaleDateString()}</p></div><span className="shrink-0 font-mono text-xs text-muted-foreground"># {order.id.slice(0,8)}</span></div>{order.status==="pending"&&<Button className="w-full" type="button" variant="outline" disabled={saving===order.id} onClick={()=>void updateOrder(order.id,"view")}>Open & process</Button>}{order.status==="processing"&&<Button className="w-full" type="button" variant="outline" disabled={saving===order.id} onClick={()=>void updateOrder(order.id,"complete")}>Mark completed</Button>}</article>)}</div>
