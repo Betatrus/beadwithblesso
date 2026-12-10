@@ -12,6 +12,10 @@ describe("fixed market rules", () => {
     expect(fixedPrice(p, "USD", "US")).toBe(80);
     expect(fixedPrice(p, "USD", "JP")).toBe(90);
     expect(fixedPrice(p, "PHP", "PH")).toBeNull();
+    const countryPrices = { price_ngn: 0, price_gbp: 0, price_eur: 0, price_usd: 80, fixed_prices: { US: 125, CA: 140, AU: 160 } };
+    expect(fixedPrice(countryPrices, "USD", "US")).toBe(125);
+    expect(fixedPrice(countryPrices, "CAD", "CA")).toBe(140);
+    expect(fixedPrice(countryPrices, "AUD", "AU")).toBe(160);
   });
   it("offers made-to-order when inventory reaches zero", () => {
     expect(madeToOrder({ fulfillment: "ready" }, { fulfillment_model: "inventory", stock_quantity: 0 })).toBe(true);
