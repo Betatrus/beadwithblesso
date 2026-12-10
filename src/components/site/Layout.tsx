@@ -40,7 +40,7 @@ export function CurrencySwitcher() {
 function Header() {
   const { cart } = useStore();
   const [open, setOpen] = useState(false);
-  const [shopExpanded, setShopExpanded] = useState(true);
+  const [shopExpanded, setShopExpanded] = useState(false);
   const navigate = useNavigate();
   const { country, setCountry } = useStore();
   const [search, setSearch] = useState("");
